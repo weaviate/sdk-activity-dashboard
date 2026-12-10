@@ -671,9 +671,24 @@ tbody th {
   align-items: start;
   gap: 24px;
 }
+.pr-outcomes-layout > section {
+  display: grid;
+  align-items: start;
+  gap: 12px;
+  min-width: 0;
+}
+.pr-outcomes-layout > section > .legend {
+  margin: 0;
+}
 @media (min-width: 72rem) {
   .pr-outcomes-layout {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    row-gap: 12px;
+  }
+  .pr-outcomes-layout > section {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    align-self: stretch;
   }
 }
 .pr-history-grid {
@@ -692,13 +707,12 @@ tbody th {
 .pr-history-column.compact figcaption {
   margin-bottom: 2px;
 }
-.pr-history > .legend {
-  margin: 12px 0;
+.pr-history-column figcaption {
+  font: 700 16px var(--display);
 }
 .outcomes {
   display: grid;
   gap: 14px;
-  margin-top: 14px;
 }
 .outcome-head,
 .outcome-row,

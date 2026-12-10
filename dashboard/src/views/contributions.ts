@@ -1,6 +1,6 @@
 /** External PR outcomes by SDK and by quarter opened. */
 import type { Context } from "../context";
-import { figure, h, legend, section } from "../dom";
+import { h, legend, section } from "../dom";
 import { prOutcomeSummary, type PrOutcomeSummary } from "../metrics";
 import { fmtPct, outcomeColor, outcomeLabel } from "../theme";
 import { prHistory } from "./prHistory";
@@ -23,9 +23,9 @@ export function contributions(ctx: Context): HTMLElement {
   }));
 
   root.append(h("div", { class: "pr-outcomes-layout" },
-    figure(
-      `External PR outcomes · last ${POLICY_MONTHS} months`,
-      `Merge rate: 95% interval; hollow marker for fewer than ${MIN_DECIDED} decided PRs.`,
+    h("section", { "aria-labelledby": "pr-year-title" },
+      h("header", {}, h("h3", { id: "pr-year-title" }, `External PR outcomes · last ${POLICY_MONTHS} months`),
+        h("p", { class: "note" }, `Merge rate: 95% interval; hollow marker for fewer than ${MIN_DECIDED} decided PRs.`)),
       legend(OUTCOMES.map((o) => ({ label: outcomeLabel[o], color: outcomeColor[o] }))),
       outcomeTable(rows),
     ),
@@ -38,7 +38,7 @@ function outcomeTable(rows: { label: string; summary: PrOutcomeSummary }[]): HTM
   const maxTotal = Math.max(1, ...rows.map(({ summary }) => summary.total));
   return h(
     "div",
-    { class: "outcomes" },
+    { class: "outcomes panel" },
     h("div", { class: "outcome-head" }, h("span", {}), h("span", {}, "External PRs (count)"), h("span", {}, "Merge rate of decided")),
     ...rows.map(({ label, summary: s }) =>
       h(

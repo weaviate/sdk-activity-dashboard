@@ -1,7 +1,7 @@
 /** Quarterly PR volume and outcomes share an opening-quarter axis in each SDK panel. */
 import * as Plot from "@observablehq/plot";
 import { onResize, type Context } from "../context";
-import { figure, h, legend, replace } from "../dom";
+import { h, legend, replace } from "../dom";
 import { quarterlyPrOutcomes } from "../metrics";
 import { fmtDate, fmtPct, fmtQuarter, ink, outcomeColor, outcomeLabel, plotStyle } from "../theme";
 
@@ -17,12 +17,12 @@ export function prHistory(ctx: Context): HTMLElement {
   for (const { sdk, cohorts } of repos) {
     const chart = h("div", { class: "chart" });
     const compact = sdk.id !== "python" && sdk.id !== "typescript";
-    (compact ? secondary : primary).append(figure(sdk.label, null, chart));
+    (compact ? secondary : primary).append(h("figure", { class: "panel" }, h("figcaption", {}, sdk.label), chart));
     onResize(chart, (width) => replace(chart, ...chartPair(cohorts, width, maxCount, compact)));
   }
-  return h("section", { id: "pr-history", class: "pr-history" },
-    h("h3", {}, "External PR outcomes by quarter opened"),
-    h("p", { class: "note" }, `Outcomes as of ${fmtDate(ctx.asOf)}. ${fmtQuarter(ctx.asOf)} is in progress; newer PRs have had less time to merge or close.`),
+  return h("section", { id: "pr-history", "aria-labelledby": "pr-history-title" },
+    h("header", {}, h("h3", { id: "pr-history-title" }, "External PR outcomes by quarter opened"),
+      h("p", { class: "note" }, `Outcomes as of ${fmtDate(ctx.asOf)}. ${fmtQuarter(ctx.asOf)} is in progress; newer PRs have had less time to merge or close.`)),
     legend(outcomes.map((o) => ({ label: outcomeLabel[o], color: outcomeColor[o] }))), grid);
 }
 
