@@ -915,11 +915,11 @@ table.reply-rates {
   margin-top: 2px;
 }
 
-.reply-rates tbody tr {
-  transition: background-color 0.12s ease;
+.quarter-rate {
+  color: inherit;
 }
-.reply-rates tbody tr:hover {
-  background: var(--surface-tint);
+.reply-rates td.rate-measured {
+  border: 2px solid var(--surface);
 }
 .reply-rates tbody th,
 .reply-rates tbody td {
@@ -961,7 +961,7 @@ table.reply-rates {
 }
 
 .rate-empty {
-  color: var(--faint);
+  color: var(--muted);
   font-style: italic;
   font-size: 13px;
 }

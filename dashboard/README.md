@@ -12,7 +12,7 @@ npm run build      # writes dist/index.html
 open dist/index.html
 ```
 
-`dist/index.html` is a single self-contained file that opens from disk.
+`dist/index.html` is a single self-contained file that opens from disk. For design review, open the [chart palette proposal](../docs/chart-palette.html) to compare swatches and their recommended uses.
 
 ## Publish to GitHub Pages
 
@@ -35,7 +35,7 @@ npm run build
 3. **Queue & turnaround:**
    - *All open issues and non-draft PRs by SDK:* current queue by reply status.
    - *External issues waiting for a first response:* 26 week-end counts split by wait age, with four-week arrivals, first responses, and closures without a response.
-   - *Replies within 7 days:* shows answered and eligible arrivals for eight quarters, including the partial current quarter. Only arrivals at least seven days old qualify. Fewer than five eligible arrivals show counts without a percentage. For replies and contributions, external means outside the maintainer roster, not outside Weaviate.
+   - *Replies within 7 days:* shows answered and eligible arrivals for eight quarters, including the partial current quarter. Only arrivals at least seven days old qualify. Darker blue means a higher seven-day reply rate. Fewer than five eligible arrivals show unshaded counts; a dash means none were eligible. For replies and contributions, external means outside the maintainer roster, not outside Weaviate.
 4. **Contribution policy:** external PR outcomes (merged, closed, still open) beside the merge rate of decided PRs with a 95% interval. Five side-by-side cards group external PRs by opening quarter on common scales. The cards wrap on smaller screens. A short count chart sits above a 100% stacked outcome chart on the same quarter axis; quarters with no PRs have no percentage bar.
 5. **Method:** definitions and thresholds.
 

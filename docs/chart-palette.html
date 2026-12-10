@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SDK Pulse: chart color proposal</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f5f5f0; color: #130c49; font: 1rem/1.5 system-ui,sans-serif; }
+    main { max-width: 68rem; margin: auto; padding: 2.5rem clamp(1rem,4vw,3rem); }
+    h1,h2 { line-height: 1.2; margin: 0 0 .6rem; } h1 { font-size: clamp(2rem,5vw,3rem); }
+    h2 { margin-top: 2rem; font-size: 1.4rem; } p { max-width: 78ch; margin: .5rem 0 1rem; }
+    .status { color: #64637d; font-weight: 650; }
+    table { width: 100%; border-collapse: collapse; background: #fff; }
+    th,td { padding: .7rem .9rem; text-align: left; vertical-align: top; border-bottom: 1px solid #d3d2c8; }
+    thead th { background: #f1f1ea; } tbody th { width: 19%; } td:nth-child(2) { width: 41%; }
+    .key { display: inline-block; margin-right: .7rem; white-space: nowrap; }
+    code { font-size: .82rem; white-space: nowrap; }
+    code.swatch::before { content: ''; display: inline-block; width: .95em; height: .95em; vertical-align: -.08em; margin-right: .3em; background: var(--swatch); outline: 1px solid #0003; }
+    .scale { display: flex; flex-wrap: wrap; gap: .25rem; padding: 0; list-style: none; }
+    .scale li { padding: .65rem .9rem; border-radius: .25rem; } .scale b,.scale code { display: block; }
+    @media (max-width: 48rem) {
+      table,tbody,tr,td,tbody th { display: block; } thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      tbody tr { padding: .6rem .85rem; border-bottom: 1px solid #d3d2c8; } tbody th,td,td:nth-child(2) { width: auto; border: 0; padding: .2rem 0; } .key { white-space: normal; }
+    }
+  </style>
+</head>
+<body><main>
+  <p class="status">SDK Pulse · Design proposal</p>
+  <h1>Chart colors by meaning</h1>
+  <p>The quarterly reply heatmap uses the blue scale below. The other rows are recommendations, not changes to the dashboard. Keep Meridian's light surfaces and typography. Use color for the value being compared, not for the name of an SDK that is already printed on the card.</p>
+
+  <h2>What needs to change</h2>
+  <ul>
+    <li><b>Red has two incompatible meanings.</b> Both “no first reply” and “closed unmerged” use <code>#D64545</code>. One is an outstanding queue state; the other is a completed PR disposition. Use slate for closed work and reserve red for attention.</li>
+    <li><b>The wait-age chart borrows the wrong legend.</b> Its youngest issues use the maintainer-authored color, but every issue in that chart was opened outside the maintainer roster. Give age its own key and distinguish overdue issues by pattern as well as color.</li>
+    <li><b>Some numbers disappear into their bars.</b> White labels on the current still-open fill (<code>#AEB9CA</code>) have 2.0:1 contrast; white on maintainer-authored gray (<code>#A4AFC0</code>) has 2.2:1. Use navy on pale fills. The small “13 wk” and “4 wk” headings also need darker text because they identify different scales.</li>
+  </ul>
+
+  <h2>Quarterly reply rate: in use</h2>
+  <p>Use the same scale in every row and quarter. The five bands encode the displayed percentage, not a performance target. Label each measured cell with answered/eligible and its percentage.</p>
+  <ul class="scale" aria-label="Heatmap legend">
+    <li style="background:#e1ecf7;color:#130c49"><b>0–19%</b><code>#E1ECF7</code></li>
+    <li style="background:#b7d3ed;color:#130c49"><b>20–39%</b><code>#B7D3ED</code></li>
+    <li style="background:#82afd7;color:#130c49"><b>40–59%</b><code>#82AFD7</code></li>
+    <li style="background:#41749f;color:white"><b>60–79%</b><code>#41749F</code></li>
+    <li style="background:#24557f;color:white"><b>80–100%</b><code>#24557F</code></li>
+  </ul>
+  <p>In the snapshot, Java's <b>0/12</b> is a measured 0% and gets the lightest blue. Go's <b>2/2</b> stays white because fewer than five arrivals were eligible. A dash on white means none were eligible. Keep “Partial” in the current quarter header; do not wash out measured values in that column.</p>
+
+  <h2>Recommended chart palette</h2>
+  <p>Keep each mapping stable wherever that measure appears. Use a local legend when switching measures. Only shades of the same blue represent percentages; categorical charts use distinct marks, stack order, or labels as well as color.</p>
+  <table>
+    <thead><tr><th scope="col">Measure</th><th scope="col">Roles and swatches</th><th scope="col">Where and how to use them</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Openings and closures</th><td><span class="key">Opened <code>#2563A8</code></span> <span class="key">Closed/merged <code>#53657A</code></span><br>4-week tints: <span class="key">opened <code>#628EBC</code></span> <span class="key">closed <code>#8193AA</code></span></td><td>Use the base pair for 13-week and monthly flow. Keep the lighter pair, divider, independent scale and labels for 4 weeks. Monthly bars keep opposite directions; mark the partial month with a hatch and label without changing the event colors.</td></tr>
+      <tr><th scope="row">Open item kind</th><td><span class="key">Issues <code>#130C49</code></span> <span class="key">PRs <code>#CBD4E1</code></span></td><td>Stack issues below PRs in each overview card. Outline the pale PR segments in slate. Neither kind implies success, so neither needs green.</td></tr>
+      <tr><th scope="row">Monthly authorship</th><td><span class="key">Weaviate staff <code>#130C49</code></span> <span class="key">Community <code>#6858BA</code></span></td><td>Solid line and circles for staff; dashed line and diamonds for community. Show both mark styles in the legend for the issues and PRs rows.</td></tr>
+      <tr><th scope="row">Current queue state</th><td><span class="key">No first reply <code>#B43131</code></span> <span class="key">Maintainer follow-up <code>#2563A8</code></span> <span class="key">On contributor <code>#6858BA</code></span> <span class="key">Maintainer-authored <code>#CBD4E1</code></span></td><td>Use this order for every SDK. Use white counts on the first three fills and navy on the pale fill. Provide labeled counts outside the bar when segments are too small for text.</td></tr>
+      <tr><th scope="row">Age of unanswered issues</th><td><span class="key">Within 7 days <code>#CBD4E1</code></span> <span class="key">Over 7 days <code>#A65412</code></span></td><td>Neutral base, hatched amber cap. Label the two age ranges directly in the key; do not reuse the queue-state legend.</td></tr>
+      <tr><th scope="row">External PR outcomes</th><td><span class="key">Merged <code>#147E83</code></span> <span class="key">Closed unmerged <code>#53657A</code></span> <span class="key">Still open <code>#CBD4E1</code></span></td><td>Use the same stack order across the annual and quarterly views. Use white labels on teal and slate, navy on pale. Show quarterly volume separately as labeled pale bars; it is a count, not an outcome.</td></tr>
+      <tr><th scope="row">Merge-rate uncertainty</th><td><span class="key">Interval <code>#130C49</code></span> <span class="key">Estimate <code>#147E83</code></span></td><td>Use solid whiskers and a filled point. Below eight decided PRs, use dashed whiskers, a hollow point, and “low n” next to the chart, including on mobile. Low sample size is not a bad outcome.</td></tr>
+      <tr><th scope="row">KPI and change badges</th><td><span class="key">Improving <code>#166E43</code></span> <span class="key">Caution <code>#A65412</code></span> <span class="key">Attention <code>#B43131</code></span> <span class="key">Neutral <code>#64637D</code></span></td><td>Use the hue for text on white or a light tint. Keep the sign, metric and window: an increase in waiting and an increase in reply rate have opposite interpretations. Zero change is neutral.</td></tr>
+      <tr><th scope="row">SDK identity</th><td>No data hue.</td><td>Remove the five SDK-colored dots from waiting and contributions cards. Names, logos, and stable row order already identify the SDKs; the nearby legend should describe the marks.</td></tr>
+      <tr><th scope="row">Chart text and surfaces</th><td><span class="key">Ink <code>#130C49</code></span> <span class="key">Secondary text <code>#64637D</code></span> <span class="key">Grid <code>#EAE9E2</code></span> <span class="key">Rule <code>#D3D2C8</code></span> <span class="key">Card <code>#FFFFFF</code></span> <span class="key">Canvas <code>#F5F5F0</code></span></td><td>Use secondary text for axis ticks, legend titles and time-window headings. Keep pale gray for rules, not small type. Leave the brand gradient, logos, Method numbering and navigation outside the data palette.</td></tr>
+    </tbody>
+  </table>
+  <h2>Implementation order</h2>
+  <p>First fix the unreadable labels and separate the two queue legends. Then align flow and PR outcomes across sections and remove SDK dots. Keep the role-to-color mappings in <code>dashboard/src/theme.ts</code> and use those same values for HTML and SVG marks and their legends. Check text on the actual fill at 4.5:1 or better; verify small samples, partial periods and absent observations without relying on color.</p>
+</main>
+<script>
+  for (const el of document.querySelectorAll('table code')) {
+    el.style.setProperty('--swatch', el.textContent);
+    el.classList.add('swatch');
+  }
+</script>
+</body>
+</html>

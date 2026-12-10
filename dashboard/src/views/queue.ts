@@ -15,10 +15,10 @@ import {
 } from "../metrics";
 import {
   fmtDate,
-  fmtPct,
   fmtQuarter,
   ink,
   plotStyle,
+  replyRateBands,
   sdkFallbackPalette,
   sdkPalette,
   statusColor,
@@ -99,7 +99,8 @@ export function queue(ctx: Context): HTMLElement {
 
   const ratePanelFull = figure(
     `Did new arrivals get a reply within ${RESPONSE_TARGET_DAYS} days?`,
-    `By arrival quarter for issues and PRs opened outside the maintainer roster. Cells show answered / eligible after a full week; rates appear for ${MIN_RATE_N} or more eligible items.`,
+    `Issues and PRs opened outside the maintainer roster, by arrival quarter. Each cell shows answered / eligible after a full week. Darker blue means a higher reply rate. Fewer than ${MIN_RATE_N} eligible arrivals: counts only. A dash means no eligible arrivals.`,
+    legend([...replyRateBands], "7-day reply rate"),
     quarterlyRates(repos),
   );
 
@@ -118,7 +119,9 @@ function waitingCard(label: string, color: string, trend: Trend, scale: number) 
   const before = weeks[weeks.length - 5];
   const last = weeks[weeks.length - 1];
   const delta = last.total - before.total;
-  const deltaClass = delta < 0 ? "is-good" : delta > 0 ? "is-alert" : "is-neutral";
+  let deltaClass = "is-neutral";
+  if (delta < 0) deltaClass = "is-good";
+  if (delta > 0) deltaClass = "is-alert";
   const deltaText = delta === 0 ? "0" : `${delta > 0 ? "+" : "−"}${Math.abs(delta)}`;
 
   const values = weeks.flatMap((w) => {
@@ -190,8 +193,13 @@ function quarterlyRates(repos: { label: string; cohorts: ResponseCohort[] }[]) {
   if (!repos.length) return h("p", {}, "No repositories");
   const cell = ({ responded, eligible }: ResponseCohort) => {
     if (!eligible) return h("td", { class: "rate-empty", "aria-label": "No eligible items", title: "No eligible items" }, "–");
-    return h("td", {}, `${responded}/${eligible}`,
-      eligible >= MIN_RATE_N ? h("small", { class: "quarter-rate" }, fmtPct(responded / eligible)) : null);
+    const fraction = `${responded}/${eligible}`;
+    if (eligible < MIN_RATE_N) return h("td", {}, fraction);
+
+    const percent = Math.round(100 * responded / eligible);
+    const band = replyRateBands[Math.min(Math.floor(percent / 20), replyRateBands.length - 1)];
+    return h("td", { class: "rate-measured", style: `background-color:${band.color};color:${band.text}` },
+      fraction, h("small", { class: "quarter-rate" }, `${percent}%`));
   };
   return h("div", { class: "table-wrap" },
     h("table", { class: "reply-rates", "aria-label": "First maintainer response within 7 days by arrival quarter" },

@@ -46,6 +46,15 @@ export const outcomeLabel = {
   open: "Still open",
 } as const;
 
+/** Equal 20-point bands of the displayed seven-day reply rate, from 0% through 100%. */
+export const replyRateBands = [
+  { label: "0–19%", color: "#e1ecf7", text: ink.text },
+  { label: "20–39%", color: "#b7d3ed", text: ink.text },
+  { label: "40–59%", color: "#82afd7", text: ink.text },
+  { label: "60–79%", color: "#41749f", text: ink.bg },
+  { label: "80–100%", color: "#24557f", text: ink.bg },
+] as const;
+
 /** Open-queue states ordered by team urgency. */
 export const statusColor = {
   noFirstReply: "#d64545",
