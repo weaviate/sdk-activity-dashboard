@@ -79,7 +79,7 @@ export function queue(ctx: Context): HTMLElement {
   // Row 2: Full-width 5-column aligned waiting strip (eliminates height mismatch & orphan slot)
   const waitingPanelFull = h(
     "figure",
-    { class: "panel panel-wide" },
+    { class: "panel" },
     h(
       "figcaption",
       { class: "panel-head panel-head-split" },
@@ -106,9 +106,11 @@ export function queue(ctx: Context): HTMLElement {
   );
 
   root.append(
-    h("div", { class: "split-2" }, queueBreakdownPanel, openCountHistory(repos)),
-    waitingPanelFull,
-    ratePanelFull,
+    h("div", { class: "queue-panels" },
+      h("div", { class: "split-2" }, queueBreakdownPanel, openCountHistory(repos)),
+      waitingPanelFull,
+      ratePanelFull,
+    ),
   );
   return root;
 }
@@ -330,12 +332,6 @@ function waitingCard(label: string, color: string, trend: Trend, scale: number) 
       ),
     ),
     plot,
-    h(
-      "p",
-      { class: "reply-week-stat" },
-      h("strong", {}, `${before.total} → ${last.total}`),
-      " waiting",
-    ),
     h(
       "p",
       { class: "reply-week-meta" },

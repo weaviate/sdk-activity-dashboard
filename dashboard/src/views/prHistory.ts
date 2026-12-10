@@ -16,13 +16,10 @@ export function prHistory(ctx: Context): HTMLElement {
   }));
   const maxCount = Math.max(1, ...repos.flatMap(({ cohorts }) => cohorts.map((c) => c.total)));
 
-  // Balanced 2-top (Python, TypeScript) + 3-bottom (Go, Java, C#) editorial grid.
-  const primaryRow = h("div", { class: "pr-history-row pr-history-row-2" });
-  const secondaryRow = h("div", { class: "pr-history-row pr-history-row-3" });
+  const cards = h("div", { class: "pr-history-row" });
 
   for (const [i, { sdk, cohorts }] of repos.entries()) {
     const chart = h("div", { class: "chart" });
-    const isPrimary = sdk.id === "python" || sdk.id === "typescript";
     const total8q = d3.sum(cohorts, (c) => c.total);
     const color = sdkPalette[sdk.id] ?? sdkFallbackPalette[i % sdkFallbackPalette.length];
 
@@ -38,8 +35,8 @@ export function prHistory(ctx: Context): HTMLElement {
       chart,
     );
 
-    (isPrimary ? primaryRow : secondaryRow).append(card);
-    onResize(chart, (width) => replace(chart, ...chartPair(cohorts, width, maxCount, !isPrimary)));
+    cards.append(card);
+    onResize(chart, (width) => replace(chart, ...chartPair(cohorts, width, maxCount)));
   }
 
   return h(
@@ -60,16 +57,15 @@ export function prHistory(ctx: Context): HTMLElement {
       ),
       legend(outcomes.map((o) => ({ label: outcomeLabel[o], color: outcomeColor[o], marker: "dot" }))),
     ),
-    primaryRow,
-    secondaryRow,
+    cards,
   );
 }
 
-function chartPair(cohorts: Cohort[], width: number, maxCount: number, compact: boolean) {
+function chartPair(cohorts: Cohort[], width: number, maxCount: number) {
   const domain = cohorts.map((c) => fmtQuarter(c.start));
   const shared = {
     width,
-    marginLeft: 38,
+    marginLeft: 32,
     marginRight: 8,
     style: plotStyle,
     x: { type: "band" as const, domain, padding: 0.22, label: null, tickSize: 0 },
@@ -124,8 +120,9 @@ function chartPair(cohorts: Cohort[], width: number, maxCount: number, compact: 
       });
   });
 
-  const shareHeight = compact ? 148 : 196;
+  const shareHeight = 152;
   const plotInnerHeight = shareHeight - 44;
+  const quarterWidth = (width - shared.marginLeft - shared.marginRight) / cohorts.length;
 
   const shares = Plot.plot({
     ...shared,
@@ -133,7 +130,11 @@ function chartPair(cohorts: Cohort[], width: number, maxCount: number, compact: 
     marginTop: 8,
     marginBottom: 36,
     ariaLabel: "Outcomes as percentages of all external PRs opened in each quarter",
-    x: { ...shared.x, tickFormat: (q: string) => q.replace(" ", "\n") },
+    x: {
+      ...shared.x,
+      ticks: quarterWidth < 28 ? domain.filter((_, i) => i % 2 === 1) : domain,
+      tickFormat: (q: string) => q.replace(" ", "\n"),
+    },
     y: { domain: [0, 1], ticks: [0, 0.5, 1], tickSize: 0, label: null, tickFormat: fmtPct },
     color: { domain: outcomes, range: outcomes.map((o) => outcomeColor[o]) },
     marks: [
@@ -148,14 +149,14 @@ function chartPair(cohorts: Cohort[], width: number, maxCount: number, compact: 
         title: "title",
       }),
       Plot.text(
-        segments.filter((s) => s.share * plotInnerHeight >= 15),
+        segments.filter((s) => quarterWidth >= 34 && s.share * plotInnerHeight >= 15),
         {
           x: "quarter",
           y: (s) => (s.low + s.high) / 2,
           text: (s) => fmtPct(s.share),
           title: "title",
           fill: "#ffffff",
-          fontSize: compact ? 9.5 : 10.5,
+          fontSize: 10,
           fontWeight: 600,
         },
       ),

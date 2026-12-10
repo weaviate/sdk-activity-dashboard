@@ -4,7 +4,7 @@ import * as d3 from "d3";
 import type { Context } from "../context";
 import { h, legend, section } from "../dom";
 import { repoOverview } from "../metrics";
-import { flowColor, fmtDate, ink, openKindColor, plotStyle, sdkFallbackPalette, sdkPalette } from "../theme";
+import { flowColor, fmtDate, ink, openKindColor, plotStyle } from "../theme";
 import type { Sdk } from "../types";
 
 const languageLogos = import.meta.glob<string>("../assets/languages/*.svg", {
@@ -24,26 +24,13 @@ export function overview(ctx: Context): HTMLElement {
     sdk,
     summary: repoOverview(ctx.rowsBySdk.get(sdk.id) ?? [], ctx.asOf),
   }));
-  const totalScale = Math.max(
-    1,
-    ...repos.flatMap(({ summary }) => [summary.last13.opened, summary.last13.closed]),
+  const flowMax = (window: "last13" | "last4") => Math.max(
+    1, ...repos.flatMap(({ summary }) => [summary[window].opened, summary[window].closed]),
   );
+  const scales = { last13: flowMax("last13"), last4: flowMax("last4") };
   const openScale = Math.max(
     1,
     ...repos.flatMap(({ summary }) => summary.weeks.map((w) => w.openIssues + w.openPrs)),
-  );
-
-  const legendStrip = h(
-    "div",
-    { class: "legend-strip" },
-    legend(
-      [
-        { label: "Opened", color: flowColor.opened },
-        { label: "Closed/merged", color: flowColor.closed },
-      ],
-      "Flow",
-    ),
-    legend(openKinds, "Weekly open"),
   );
 
   const root = section(
@@ -51,23 +38,21 @@ export function overview(ctx: Context): HTMLElement {
     "01",
     "At a glance",
     "State of the repos",
-    "Open counts today, recent 13-week and 4-week throughput on a shared scale, and Sunday-close open totals.",
-    legendStrip,
+    "Compare openings and closures across SDKs within each column. The 13-week and 4-week columns use separate scales. The charts show open work at each Sunday close.",
+    legend(openKinds, "Weekly open"),
   );
 
   root.append(
     h(
       "div",
       { class: "repo-cards" },
-      ...repos.map(({ sdk, summary }, i) =>
-        card(sdk, summary, totalScale, openScale, sdkPalette[sdk.id] ?? sdkFallbackPalette[i % sdkFallbackPalette.length]),
-      ),
+      ...repos.map(({ sdk, summary }) => card(sdk, summary, scales, openScale)),
     ),
   );
   return root;
 }
 
-function card(sdk: Sdk, s: Summary, totalScale: number, openScale: number, accent: string): HTMLElement {
+function card(sdk: Sdk, s: Summary, scales: { last13: number; last4: number }, openScale: number): HTMLElement {
   const logo = languageLogos[`../assets/languages/${sdk.id}.svg`];
   const openTotal = s.openIssues + s.openPrs;
   const net4 = s.last4.opened - s.last4.closed;
@@ -76,7 +61,7 @@ function card(sdk: Sdk, s: Summary, totalScale: number, openScale: number, accen
 
   return h(
     "article",
-    { class: "repo-card", style: `--sdk-accent:${accent}` },
+    { class: "repo-card" },
     h(
       "header",
       { class: "repo-card-head" },
@@ -123,20 +108,19 @@ function card(sdk: Sdk, s: Summary, totalScale: number, openScale: number, accen
     h(
       "figure",
       { class: "repo-block" },
-      h("figcaption", { class: "micro-heading" }, "Opened vs. closed"),
-      flowTable(s, totalScale),
+      flowTable(s, scales),
     ),
     h(
       "figure",
       { class: "repo-block repo-block-chart" },
-      h("figcaption", { class: "micro-heading" }, "Issues & PRs open each Sunday"),
+      h("figcaption", { class: "micro-heading" }, "Open Issues & PRs"),
       openChart(s.weeks, openScale),
     ),
   );
 }
 
-function flowTable(s: Summary, scale: number) {
-  const bar = (value: number, color: string) =>
+function flowTable(s: Summary, scales: { last13: number; last4: number }) {
+  const bar = (value: number, scale: number, color: string) =>
     h(
       "td",
       { class: "flow-cell" },
@@ -168,15 +152,15 @@ function flowTable(s: Summary, scale: number) {
         "tr",
         {},
         h("th", { scope: "row" }, "Opened"),
-        bar(s.last13.opened, flowColor.opened),
-        bar(s.last4.opened, flowColor.opened),
+        bar(s.last13.opened, scales.last13, flowColor.opened),
+        bar(s.last4.opened, scales.last4, "#147e83"),
       ),
       h(
         "tr",
         {},
         h("th", { scope: "row" }, "Closed/merged"),
-        bar(s.last13.closed, flowColor.closed),
-        bar(s.last4.closed, flowColor.closed),
+        bar(s.last13.closed, scales.last13, flowColor.closed),
+        bar(s.last4.closed, scales.last4, "#7961b0"),
       ),
     ),
   );

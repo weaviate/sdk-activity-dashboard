@@ -26,7 +26,7 @@ export function method(ctx: Context): HTMLElement {
     ],
     [
       "State of the repos",
-      "Open now counts issues and PRs, including team PRs. The bars count openings and closures (including merges) over the last 13 complete Monday–Sunday weeks (UTC) and the last 4 of those weeks. Both columns use the same count scale across repos. Bots and currently open drafts are excluded. " +
+      "Open now counts issues and PRs, including team PRs. The bars count openings and closures (including merges) over the last 13 complete Monday–Sunday weeks (UTC) and the last 4 of those weeks. Each column uses its own scale, shared across repos. Bots and currently open drafts are excluded. " +
         "Each weekly bar stacks the issues and PRs still open at the end of Sunday, based on creation and closure dates.",
     ],
     [

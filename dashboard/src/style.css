@@ -49,7 +49,6 @@
   --amber-border: #f3d5b8;
 
   --shadow-card: 0 1px 2px rgba(19, 12, 73, 0.035), 0 6px 20px -8px rgba(19, 12, 73, 0.055);
-  --shadow-card-hover: 0 2px 6px rgba(19, 12, 73, 0.05), 0 14px 30px -10px rgba(19, 12, 73, 0.09);
 
   --radius: 14px;
   --radius-sm: 8px;
@@ -584,7 +583,6 @@ main {
 }
 
 .repo-card {
-  position: relative;
   display: flex;
   flex-direction: column;
   background: var(--surface);
@@ -593,22 +591,6 @@ main {
   padding: 18px 16px 14px;
   box-shadow: var(--shadow-card);
   overflow: hidden;
-  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-}
-.repo-card::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--sdk-accent, var(--emerald));
-  opacity: 0.85;
-}
-.repo-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover);
-  border-color: var(--border-strong);
 }
 
 .repo-card-head {
@@ -619,13 +601,6 @@ main {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.repo-link:hover .repo-sdk {
-  color: var(--emerald);
-}
-.repo-link:hover .ext-arrow {
-  transform: translate(1.5px, -1.5px);
-  color: var(--ink);
 }
 
 .lang-badge {
@@ -654,7 +629,6 @@ main {
 .repo-sdk {
   font: 700 14.5px/1.2 var(--display);
   color: var(--ink);
-  transition: color 0.15s ease;
 }
 .repo-slug {
   font: 400 10.2px/1.3 var(--mono);
@@ -667,7 +641,6 @@ main {
 .ext-arrow {
   font-size: 13px;
   color: var(--faint);
-  transition: transform 0.15s ease, color 0.15s ease;
   flex: none;
 }
 
@@ -736,9 +709,11 @@ main {
   text-align: left;
   padding-bottom: 6px;
 }
-.flow-windows thead th:nth-child(2),
-.flow-windows thead th:nth-child(3) {
-  padding-left: 8px;
+.flow-windows tr > :nth-child(n + 2) {
+  padding: 4px 7px;
+}
+.flow-windows tr > :last-child {
+  border-left: 1px solid var(--border-strong);
 }
 .flow-windows tr > :first-child {
   width: 46%;
@@ -748,9 +723,6 @@ main {
   color: var(--muted);
   text-align: left;
   white-space: nowrap;
-}
-.flow-cell {
-  padding-left: 8px !important;
 }
 .flow-val {
   display: block;
@@ -769,7 +741,6 @@ main {
   display: block;
   height: 100%;
   border-radius: 99px;
-  min-width: 2px;
 }
 
 .repo-block-chart svg {
@@ -779,6 +750,12 @@ main {
 }
 
 /* ------------------------------------------------------------------ 02 queue & turnaround */
+
+.queue-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+}
 
 .split-2 {
   display: grid;
@@ -894,16 +871,6 @@ main {
   display: block;
   width: 100%;
   height: auto;
-}
-.reply-week-stat {
-  margin: 10px 0 0;
-  font-size: 13px;
-  color: var(--ink-2);
-}
-.reply-week-stat strong {
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
 }
 .reply-week-meta {
   margin: 4px 0 0;
@@ -1235,14 +1202,16 @@ table.reply-rates {
 
 .pr-history-row {
   display: grid;
-  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
 }
-.pr-history-row-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.pr-history-card {
+  padding: 16px 12px;
 }
-.pr-history-row-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 18px;
+.pr-history-card .pr-card-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 }
 
 .pr-card-head {
@@ -1393,8 +1362,6 @@ svg [aria-label="x-grid"] line {
 
 @media (max-width: 960px) {
   .split-2,
-  .pr-history-row-2,
-  .pr-history-row-3,
   .backlog-row-2,
   .backlog-row-3,
   .defs-grid {
@@ -1473,9 +1440,7 @@ svg [aria-label="x-grid"] line {
   html {
     scroll-behavior: auto;
   }
-  .repo-card,
-  .nav a,
-  .ext-arrow {
+  .nav a {
     transition: none;
   }
 }
