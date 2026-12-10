@@ -12,8 +12,9 @@ const OUTCOMES = ["merged", "closed", "open"] as const;
 export function contributions(ctx: Context): HTMLElement {
   const root = section(
     "contributions",
-    "Contribution policy",
-    "External pull requests",
+    "External PR quality",
+    "How often do we merge external contributions?",
+    "Merge outcomes show what the team accepted, not why a PR was merged or closed.",
   );
 
   const rows = ctx.sdks.map((sdk) => ({
@@ -21,7 +22,7 @@ export function contributions(ctx: Context): HTMLElement {
     summary: prOutcomeSummary(ctx.rowsBySdk.get(sdk.id) ?? [], ctx.asOf, POLICY_MONTHS),
   }));
 
-  root.append(
+  root.append(h("div", { class: "pr-outcomes-layout" },
     figure(
       `External PR outcomes · last ${POLICY_MONTHS} months`,
       `Merge rate: 95% interval; hollow marker for fewer than ${MIN_DECIDED} decided PRs.`,
@@ -29,7 +30,7 @@ export function contributions(ctx: Context): HTMLElement {
       outcomeTable(rows),
     ),
     prHistory(ctx),
-  );
+  ));
   return root;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagnose, monthlyFlow, posture, prepare, quarterlyPrOutcomes, repoOverview, responseCohorts, wilson, type PrOutcomeSummary } from "./metrics";
+import { diagnose, firstReplyTrend, monthlyFlow, posture, prepare, quarterlyPrOutcomes, repoOverview, responseCohorts, wilson, type PrOutcomeSummary } from "./metrics";
 import type { Item } from "./types";
 
 const asOf = new Date("2026-12-10T12:00:00Z");
@@ -81,6 +81,38 @@ describe("diagnose", () => {
     expect(d.arrivals.shift).toBe("up");
     expect(d.completions.shift).toBe("flat");
     expect(d.summary).toContain("structural");
+  });
+});
+
+describe("firstReplyTrend", () => {
+  it("reconciles waiting items with arrivals, replies and unanswered closures at UTC week boundaries", () => {
+    const rows = prepare([
+      issue("2026-09-01T00:00Z", null, { firstResponse: "2026-11-09T00:00Z" }),
+      issue("2026-10-01T00:00Z", "2026-11-10T00:00Z"),
+      issue("2026-11-30T00:00Z", null), // exactly seven days old at the final cutoff
+      issue("2026-12-07T00:00Z", null), // next week
+      issue("2026-12-01T00:00Z", null, { kind: "pr" }), // an external PR is not part of the issue queue
+      issue("2026-12-01T00:00Z", null, { group: "team" }),
+    ]);
+    const trend = firstReplyTrend(rows, asOf);
+    expect(trend.weeks).toHaveLength(26);
+    expect(trend.weeks[0].weekEnd).toEqual(new Date("2026-06-14T00:00Z"));
+    expect(trend.weeks.at(-5)).toMatchObject({ total: 2, overdue: 2 });
+    expect(trend.weeks.at(-1)).toMatchObject({ total: 1, overdue: 0, withinTarget: 1 });
+    expect(trend).toMatchObject({ arrived: 1, replied: 1, closedUnanswered: 1 });
+  });
+
+  it("scores two complete, fully aged arrival windows rather than the four most recent weeks", () => {
+    const rows = prepare([
+      issue("2026-11-01T23:59Z", null),
+      issue("2026-11-02T00:00Z", null, { kind: "pr", firstResponse: "2026-11-09T00:00Z" }),
+      issue("2026-11-29T23:59Z", null),
+      issue("2026-11-08T00:00Z", "2026-11-09T00:00Z"), // withdrawn
+      issue("2026-11-30T00:00Z", null), // excluded with the rest of its week
+    ]);
+    const { previous, latest } = firstReplyTrend(rows, asOf);
+    expect(previous).toMatchObject({ answered: 0, eligible: 1 });
+    expect(latest).toMatchObject({ answered: 1, eligible: 2, until: new Date("2026-11-30T00:00Z") });
   });
 });
 

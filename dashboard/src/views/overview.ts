@@ -32,8 +32,9 @@ function card(sdk: Sdk, s: Summary, totalScale: number, openScale: number): HTML
     )),
     h("div", {}, h("p", { class: "big" }, s.openIssues + s.openPrs),
       h("p", { class: "label" }, `Open now · ${s.openIssues} issues + ${s.openPrs} PRs`)),
-    flowTable(s, totalScale),
-    h("div", { class: "repo-flow" }, h("h4", {}, "Open at week end"), legend(openKinds), openChart(s.weeks, openScale)),
+    h("figure", { class: "repo-chart" }, h("figcaption", {}, "Opened vs. closed"), flowTable(s, totalScale)),
+    h("figure", { class: "repo-chart" }, h("figcaption", {}, "Issues and PRs still open each Sunday"),
+      legend(openKinds), openChart(s.weeks, openScale)),
   );
 }
 

@@ -11,11 +11,14 @@ type Cohort = ReturnType<typeof quarterlyPrOutcomes>[number];
 export function prHistory(ctx: Context): HTMLElement {
   const repos = ctx.sdks.map((sdk) => ({ sdk, cohorts: quarterlyPrOutcomes(ctx.rowsBySdk.get(sdk.id) ?? [], ctx.asOf) }));
   const maxCount = Math.max(1, ...repos.flatMap(({ cohorts }) => cohorts.map((c) => c.total)));
-  const grid = h("div", { class: "multiples" });
+  const primary = h("div", { class: "pr-history-column" });
+  const secondary = h("div", { class: "pr-history-column compact" });
+  const grid = h("div", { class: "pr-history-grid" }, primary, secondary);
   for (const { sdk, cohorts } of repos) {
     const chart = h("div", { class: "chart" });
-    grid.append(figure(sdk.label, null, chart));
-    onResize(chart, (width) => replace(chart, ...chartPair(cohorts, width, maxCount)));
+    const compact = sdk.id !== "python" && sdk.id !== "typescript";
+    (compact ? secondary : primary).append(figure(sdk.label, null, chart));
+    onResize(chart, (width) => replace(chart, ...chartPair(cohorts, width, maxCount, compact)));
   }
   return h("section", { id: "pr-history", class: "pr-history" },
     h("h3", {}, "External PR outcomes by quarter opened"),
@@ -23,7 +26,7 @@ export function prHistory(ctx: Context): HTMLElement {
     legend(outcomes.map((o) => ({ label: outcomeLabel[o], color: outcomeColor[o] }))), grid);
 }
 
-function chartPair(cohorts: Cohort[], width: number, maxCount: number) {
+function chartPair(cohorts: Cohort[], width: number, maxCount: number, compact: boolean) {
   const domain = cohorts.map((c) => fmtQuarter(c.start));
   const shared = { width, marginLeft: 39, marginRight: 6, style: plotStyle,
     x: { type: "band" as const, domain, padding: 0.2, label: null, tickSize: 0 } };
@@ -44,14 +47,15 @@ function chartPair(cohorts: Cohort[], width: number, maxCount: number) {
         title: `${x(c)} · ${outcomeLabel[o]}: ${fmtPct(share)} (${c[o]} of ${c.total})` };
     });
   });
-  const shares = Plot.plot({ ...shared, height: 191, marginTop: 5, marginBottom: 33,
+  const shareHeight = compact ? 109 : 191;
+  const shares = Plot.plot({ ...shared, height: shareHeight, marginTop: 5, marginBottom: 33,
     ariaLabel: "Outcomes as percentages of all external PRs opened in each quarter",
     x: { ...shared.x, tickFormat: (q: string) => q.replace(" ", "\n") },
     y: { domain: [0, 1], ticks: [0, 0.5, 1], tickSize: 0, label: null, tickFormat: fmtPct },
     color: { domain: outcomes, range: outcomes.map((o) => outcomeColor[o]) },
     marks: [Plot.ruleY([0, 0.5, 1], { stroke: ink.grid }),
       Plot.barY(segments, { x: "quarter", y1: "low", y2: "high", fill: "outcome", title: "title" }),
-      Plot.text(segments.filter((s) => s.share >= 0.09), { x: "quarter", y: (s) => (s.low + s.high) / 2,
+      Plot.text(segments.filter((s) => s.share * (shareHeight - 38) >= 12), { x: "quarter", y: (s) => (s.low + s.high) / 2,
         text: (s) => fmtPct(s.share), title: "title", fill: "var(--on-bar)", fontSize: 10, fontWeight: 600 })],
   });
   return [h("p", { class: "label" }, "PRs opened"), volume, h("p", { class: "label" }, "Share of PRs opened"), shares];

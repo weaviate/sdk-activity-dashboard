@@ -1,305 +1,114 @@
-/**
- * Queue and turnaround: how the open queue splits between team work and
- * contributors waiting on the team, and how fast outsiders get a first reply.
- * Everything here is an aggregate; no chart lists individual items.
- */
+/** Recent first-response trends and the current open queue by SDK. */
 import * as d3 from "d3";
 import * as Plot from "@observablehq/plot";
-import type { Context } from "../context";
-import { onResize } from "../context";
+import { onResize, type Context } from "../context";
 import { figure, h, legend, replace, section } from "../dom";
-import {
-  MIN_RATE_N,
-  RESPONSE_TARGET_DAYS,
-  composition,
-  firstResponseSummary,
-  responseCohorts,
-  type Composition,
-  type FirstResponseSummary,
-  type ResponseCohort,
-} from "../metrics";
-import { fmtDays, fmtPct, fmtQuarter, ink, markColor, plotStyle, statusColor, statusLabel } from "../theme";
+import { ISSUE_WAIT_WEEKS, MIN_RATE_N, RESPONSE_TARGET_DAYS, composition, firstReplyTrend, weeklyRepoActivity, type Composition } from "../metrics";
+import { fmtDate, fmtPct, ink, plotStyle, statusColor, statusLabel } from "../theme";
 
-const QUARTERS = 8;
-/** Window for the turnaround distribution; long enough for small SDKs to have a few items. */
-export const TURNAROUND_DAYS = 180;
-
-const QUEUE_ORDER = ["noFirstReply", "teamFollowUp", "waitingOnContributor", "teamWip"] as const;
+const queueOrder = ["noFirstReply", "teamFollowUp", "waitingOnContributor", "teamWip"] as const;
+const OPEN_HISTORY_WEEKS = 26;
+const shortDate = d3.utcFormat("%b %-d");
+const ageGroups = [
+  { label: `Waiting ≤ ${RESPONSE_TARGET_DAYS} days`, color: "var(--c-team)" },
+  { label: `Waiting > ${RESPONSE_TARGET_DAYS} days`, color: "var(--c-followup)" },
+];
+type Trend = ReturnType<typeof firstReplyTrend>;
 
 export function queue(ctx: Context): HTMLElement {
-  const root = section(
-    "queue",
-    "Queue & turnaround",
-    "Open work and first replies",
-  );
-
-  const mixes = ctx.sdks.map((sdk) => ({ label: sdk.label, mix: composition(ctx.rowsBySdk.get(sdk.id) ?? [], ctx.asOf) }));
-  const summaries = ctx.sdks.map((sdk) => ({
-    label: sdk.label,
-    summary: firstResponseSummary(ctx.rowsBySdk.get(sdk.id) ?? [], ctx.asOf, TURNAROUND_DAYS),
-  }));
-  const cohorts = ctx.sdks.flatMap((sdk) =>
-    responseCohorts(ctx.rowsBySdk.get(sdk.id) ?? [], ctx.asOf, QUARTERS).map((c) => ({ ...c, sdk: sdk.label })),
-  );
-
-  const turnaroundBody = h("div", { class: "turnaround" });
-  const rateBody = h("div", { class: "chart" });
+  const root = section("queue", "Queue & turnaround", "Open work and first replies");
+  const repos = ctx.sdks.map((sdk) => {
+    const rows = ctx.rowsBySdk.get(sdk.id) ?? [];
+    return { label: sdk.label, trend: firstReplyTrend(rows, ctx.asOf), mix: composition(rows, ctx.asOf),
+      activity: weeklyRepoActivity(rows, ctx.asOf, OPEN_HISTORY_WEEKS) };
+  });
+  const maxWaiting = Math.max(1, ...repos.flatMap(({ trend }) => trend.weeks.map((w) => w.total)));
   root.append(
-    h(
-      "div",
-      { class: "split split-queue" },
-      figure(
-        "Open queue by SDK",
-        "Excludes draft PRs.",
-        legend(QUEUE_ORDER.map((key) => ({ label: statusLabel[key], color: statusColor[key] }))),
-        queueBars(mixes),
+    h("div", { class: "split" },
+      figure("All open issues and non-draft PRs by SDK", `As of ${fmtDate(ctx.asOf)} · team and external authors`,
+        legend(queueOrder.map((key) => ({ label: statusLabel[key], color: statusColor[key] }))), queueBars(repos),
         h("footer", { class: "note queue-footnote" },
           h("strong", {}, statusLabel.teamFollowUp), ": someone outside the SDK team replied after the team. ",
           h("strong", {}, statusLabel.waitingOnContributor), ": the SDK team replied last. ",
-          "Both labels ignore bots and describe reply order, not who owns the next step.",
-        ),
-      ),
-      figure(
-        `First team reply to external items, last ${TURNAROUND_DAYS} days`,
-        "Box: middle 50% of reply times. Line: median.",
-        legend([
-          { label: `Within ${RESPONSE_TARGET_DAYS} days`, color: "var(--c-good)", marker: "dot" },
-          { label: "Within 30 days", color: "var(--c-followup)", marker: "dot" },
-          { label: "Later", color: "var(--c-bad)", marker: "dot" },
-        ]),
-        turnaroundBody,
-      ),
-    ),
-    figure(
-      `External items answered within ${RESPONSE_TARGET_DAYS} days, by quarter opened`,
-      `Whiskers: 95% intervals. Counts shown for n < ${MIN_RATE_N}.`,
-      legend([
-        { label: `Rate (n ≥ ${MIN_RATE_N})`, color: ink.text, marker: "dot" },
-        { label: "In progress", color: ink.text, marker: "hollow" },
-      ]),
-      rateBody,
-    ),
+          "Both labels ignore bots and describe reply order, not who owns the next step.")),
+      openCountHistory(repos)),
+    h("div", { class: "split" },
+      figure("External issues still waiting for a first team response", `At each Sunday close · last ${ISSUE_WAIT_WEEKS} complete weeks`,
+        legend(ageGroups), h("div", { class: "reply-weeks" }, ...repos.map(({ label, trend }) => waitingPanel(label, trend, maxWaiting)))),
+      figure(`Did new arrivals get a reply within ${RESPONSE_TARGET_DAYS} days?`,
+        "External issues and PRs in two four-week windows. Each arrival has had a full week to receive a reply.", rateComparison(repos))),
   );
-
-  onResize(turnaroundBody, (width) => replace(turnaroundBody, ...turnaroundRows(summaries, width)));
-  onResize(rateBody, (width) => replace(rateBody, rateChart(cohorts, ctx.sdks.map((s) => s.label), width)));
   return root;
 }
 
-// ---------------------------------------------------------------- queue anatomy
+function openCountHistory(repos: { label: string; activity: ReturnType<typeof weeklyRepoActivity> }[]) {
+  const colors = ["var(--c-opened)", "var(--c-closed)", "var(--c-good)", "var(--violet)", "var(--muted)"];
+  const points = repos.flatMap(({ label, activity }) => activity.map((w) => ({
+    sdk: label, date: w.weekEnd, total: w.openIssues + w.openPrs,
+    title: `${label}, ${fmtDate(w.weekEnd)}: ${w.openIssues + w.openPrs} open (${w.openIssues} issues + ${w.openPrs} PRs)`,
+  })));
+  const body = h("div", { class: "chart" });
+  onResize(body, (width) => replace(body, Plot.plot({
+    width, height: 216, marginLeft: 32, marginRight: 22, style: plotStyle,
+    ariaLabel: "Weekly count of open issues and PRs by SDK",
+    x: { type: "utc", label: null, ticks: width < 400 ? 3 : 6, tickFormat: shortDate },
+    y: { zero: true, grid: true, label: "Open items", ticks: 5 },
+    color: { domain: repos.map((r) => r.label), range: colors },
+    marks: [Plot.lineY(points, { x: "date", y: "total", stroke: "sdk" }),
+      Plot.dot(points, { x: "date", y: "total", fill: "sdk", r: 2, title: "title" })],
+  })));
+  return figure("Open issues and PRs over time", `At each Sunday close · last ${OPEN_HISTORY_WEEKS} complete weeks · excludes current draft PRs`,
+    legend(repos.map(({ label }, i) => ({ label, color: colors[i % colors.length] }))), body);
+}
+
+function waitingPanel(label: string, trend: Trend, scale: number) {
+  const { weeks } = trend;
+  const before = weeks[weeks.length - 5];
+  const last = weeks[weeks.length - 1];
+  const delta = last.total - before.total;
+  const values = weeks.flatMap((w) => {
+    const title = `${fmtDate(w.weekEnd)}: ${w.total} waiting, ${w.overdue} over ${RESPONSE_TARGET_DAYS} days`;
+    return [{ week: w.weekEnd, low: 0, high: w.withinTarget, age: ageGroups[0].label, title },
+      { week: w.weekEnd, low: w.withinTarget, high: w.total, age: ageGroups[1].label, title }];
+  });
+  const plot = Plot.plot({ width: 225, height: 110, marginLeft: 23, marginRight: 18, marginBottom: 20, style: plotStyle,
+    ariaLabel: `${label}: external issues waiting for a first response at week end`,
+    x: { type: "band", ticks: [weeks[0].weekEnd, weeks[Math.floor(weeks.length / 2)].weekEnd, last.weekEnd], tickFormat: shortDate, tickSize: 0, label: null },
+    y: { domain: [0, scale], ticks: [0, scale], tickSize: 0, label: null },
+    color: { domain: ageGroups.map((g) => g.label), range: ageGroups.map((g) => g.color) },
+    marks: [Plot.ruleY([0, scale], { stroke: ink.grid }), Plot.barY(values, { x: "week", y1: "low", y2: "high", fill: "age", title: "title" })],
+  });
+  return h("div", { class: "reply-week" }, h("h4", {}, label), plot,
+    h("p", {}, h("strong", {}, `${before.total} → ${last.total}`), ` waiting (${delta > 0 ? "+" : ""}${delta} in 4 weeks)`),
+    h("p", { class: "note" }, `${trend.arrived} arrivals · ${trend.replied} first responses · ${trend.closedUnanswered} closed without one`));
+}
+
+function rateComparison(repos: { label: string; trend: Trend }[]) {
+  if (!repos.length) return h("p", {}, "No repositories");
+  const heading = (label: string, c: Trend["latest"]) => h("th", { scope: "col" }, label,
+    h("small", {}, `${shortDate(c.from)} – ${shortDate(d3.utcDay.offset(c.until, -1))}`));
+  const cell = (c: Trend["latest"]) => {
+    if (!c.eligible) return h("td", {}, "No eligible items");
+    const fraction = `${c.answered}/${c.eligible}`;
+    if (c.eligible < MIN_RATE_N) return h("td", {}, fraction);
+    const pct = fmtPct(c.answered / c.eligible);
+    return h("td", {}, h("b", {}, pct), ` (${fraction})`, h("div", { class: "reply-rate-track" }, h("i", { style: `width:${pct}` })));
+  };
+  return h("table", { class: "reply-rates" }, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "SDK"),
+    heading("Previous", repos[0].trend.previous), heading("Latest", repos[0].trend.latest))),
+    h("tbody", {}, ...repos.map(({ label, trend }) => h("tr", {}, h("th", { scope: "row" }, label), cell(trend.previous), cell(trend.latest)))));
+}
 
 function queueBars(rows: { label: string; mix: Composition }[]): HTMLElement {
-  const counts = (mix: Composition) => ({
-    noFirstReply: mix.noFirstReply,
-    teamFollowUp: mix.teamFollowUp,
-    waitingOnContributor: mix.waitingOnContributor,
-    teamWip: mix.teamWip,
-  });
-  const total = (mix: Composition) => d3.sum(Object.values(counts(mix)));
-  const scale = Math.max(10, ...rows.map((r) => total(r.mix)));
-
-  return h(
-    "div",
-    { class: "hbars" },
-    ...rows.map(({ label, mix }) => {
-      const parts = counts(mix);
-      const description = QUEUE_ORDER.map((key) => `${parts[key]} ${statusLabel[key].toLowerCase()}`).join(", ");
-      return h(
-        "div",
-        { class: "hbar-row" },
-        h("span", { class: "hbar-label" }, label),
-        h(
-          "div",
-          { class: "hbar-track" },
-          h(
-            "div",
-            { class: "hbar", style: `width:${(total(mix) / scale) * 100}%`, role: "img", "aria-label": `${label}: ${description}` },
-            ...QUEUE_ORDER.map((key) =>
-              parts[key]
-                ? h(
-                    "span",
-                    { style: `flex:${parts[key]};background:${statusColor[key]}`, title: `${statusLabel[key]}: ${parts[key]}` },
-                    parts[key] / scale >= 0.05 ? String(parts[key]) : "",
-                  )
-                : null,
-            ),
-          ),
-          h("span", { class: "hbar-total" }, total(mix)),
-        ),
-        h(
-          "p",
-          { class: "hbar-note" },
-          h("b", { class: mix.noFirstReplyOverTarget ? "alert" : "" }, `${mix.noFirstReplyOverTarget} of ${mix.noFirstReply}`),
-          ` awaiting a first reply > ${RESPONSE_TARGET_DAYS} days`,
-        ),
-      );
-    }),
-  );
-}
-
-// ---------------------------------------------------------------- turnaround
-
-const MIN_DAYS = 1 / 48;
-const MAX_DAYS = 365;
-const TICKS: [number, string][] = [
-  [1 / 24, "1h"],
-  [1, "1d"],
-  [RESPONSE_TARGET_DAYS, "1 wk"],
-  [30, "1 mo"],
-  [MAX_DAYS, "1 yr"],
-];
-
-function turnaroundRows(rows: { label: string; summary: FirstResponseSummary }[], width: number): HTMLElement[] {
-  const stripWidth = Math.max(160, width - 96 - 190 - 24);
-  return rows.map(({ label, summary }, i) =>
-      h(
-        "div",
-        { class: "ta-row" },
-        h("div", { class: "ta-label" }, h("b", {}, label), h("span", {}, `n=${summary.opened}`)),
-        h("div", { class: "ta-strip" }, strip(summary, stripWidth, i === rows.length - 1)),
-        unansweredCell(summary),
-      ),
-  );
-}
-
-function strip(s: FirstResponseSummary, width: number, withAxis: boolean) {
-  const days = s.respondedDays.map((d) => Math.min(Math.max(d, MIN_DAYS), MAX_DAYS));
-  const enough = days.length >= MIN_RATE_N;
-  const q = enough ? { p25: d3.quantile(days, 0.25)!, p50: d3.quantile(days, 0.5)!, p75: d3.quantile(days, 0.75)! } : null;
-
-  return Plot.plot({
-    width,
-    height: withAxis ? 74 : 52,
-    marginLeft: 6,
-    marginRight: 6,
-    marginTop: 14,
-    marginBottom: withAxis ? 24 : 2,
-    style: plotStyle,
-    x: { type: "log", domain: [MIN_DAYS, MAX_DAYS], axis: null },
-    y: { domain: [-3, 3], axis: null },
-    marks: [
-      Plot.rectX([0], { x1: MIN_DAYS, x2: RESPONSE_TARGET_DAYS, y1: -3, y2: 3, fill: markColor.target, fillOpacity: 0.07 }),
-      Plot.ruleX(TICKS, { x: ([d]: [number, string]) => d, stroke: ink.grid }),
-      Plot.ruleX([RESPONSE_TARGET_DAYS], { stroke: markColor.target, strokeDasharray: "3,3", strokeOpacity: 0.7 }),
-      // A deterministic spread keeps dense strips readable without implying a second variable.
-      Plot.dot(days, {
-        x: (d: number) => d,
-        y: (_: number, i: number) => ((i % 5) - 2) * 0.55,
-        r: 2.4,
-        fill: responseTone,
-        fillOpacity: 0.55,
-      }),
-      q
-        ? Plot.rectX([q], { x1: "p25", x2: "p75", y1: -1.6, y2: 1.6, fill: ink.text, fillOpacity: 0.12, stroke: ink.text, rx: 3 })
-        : null,
-      q ? Plot.ruleX([q], { x: "p50", y1: -2.2, y2: 2.2, stroke: ink.text, strokeWidth: 2.5 }) : null,
-      q
-        ? Plot.text([q], { x: "p50", y: 3, dy: -4, text: (v: typeof q) => `median ${fmtShort(v.p50)}`, fill: ink.text, fontWeight: 600, fontSize: 11 })
-        : Plot.text([`${days.length} answered; too few for a median`], { frameAnchor: "right", dx: -4, fill: ink.muted, fontSize: 11 }),
-      withAxis
-        ? Plot.text(TICKS, { x: ([d]: [number, string]) => d, text: ([, t]: [number, string]) => t, frameAnchor: "bottom", dy: 16, fill: ink.muted })
-        : null,
-    ],
-  });
-}
-
-/** Dot colour by response time: within target, within a month, or later. */
-function responseTone(days: number): string {
-  if (days <= RESPONSE_TARGET_DAYS) return "var(--c-good)";
-  if (days <= 30) return "var(--c-followup)";
-  return "var(--c-bad)";
-}
-
-function unansweredCell(s: FirstResponseSummary): HTMLElement {
-  const share = s.opened ? s.unansweredOpen / s.opened : 0;
-  let tone = "warn";
-  if (s.unansweredOpen === 0) tone = "ok";
-  else if (share >= 0.3) tone = "bad";
-  const oldest = s.oldestUnansweredDays === null ? "" : ` · oldest ${fmtDays(s.oldestUnansweredDays)}`;
-  return h(
-    "div",
-    {
-      class: `ta-open ${tone}`,
-      title:
-        `${s.unansweredOpen} of ${s.opened} still open with no team reply` +
-        (s.closedUnanswered ? `; ${s.closedUnanswered} more were closed before any team reply` : ""),
-    },
-    h("div", { class: "ta-open-track" }, h("span", { style: `width:${s.unansweredOpen ? Math.max(4, share * 100) : 0}%` })),
-    h("p", {}, h("b", {}, `${s.unansweredOpen}/${s.opened}`), ` no reply yet${oldest}`),
-  );
-}
-
-/** Compact duration for chart labels: hours below a day, then days, weeks, months. */
-function fmtShort(days: number): string {
-  if (days < 1) return `${Math.max(1, Math.round(days * 24))}h`;
-  if (days < 14) return `${days.toFixed(1)}d`;
-  if (days < 60) return `${Math.round(days / 7)} wk`;
-  return `${Math.round(days / 30.4)} mo`;
-}
-
-// ---------------------------------------------------------------- quarterly rate
-
-type LabelledCohort = ResponseCohort & { sdk: string };
-
-function rateChart(cohorts: LabelledCohort[], sdks: string[], width: number) {
-  const solid = cohorts.filter((c) => c.eligible >= MIN_RATE_N);
-  const thin = cohorts.filter((c) => c.eligible > 0 && c.eligible < MIN_RATE_N);
-  const columns = width >= 900;
-  return Plot.plot({
-    width,
-    height: columns ? 190 : sdks.length * 92 + 30,
-    marginLeft: columns ? 40 : 86,
-    marginRight: 40,
-    marginBottom: 30,
-    style: plotStyle,
-    ...(columns
-      ? { fx: { domain: sdks, label: null, padding: 0.08, axis: "top" as const } }
-      : { fy: { domain: sdks, label: null, padding: 0.18, axis: "left" as const } }),
-    x: { type: "band", tickFormat: (d: Date) => (columns ? fmtQuarter(d).replace(/^Q(\d) /, "Q$1\n") : fmtQuarter(d)), label: null, padding: 0.3 },
-    y: { domain: [0, 1], ticks: [0, 0.5, 1], tickFormat: fmtPct, grid: true, label: null, axis: columns ? "left" : "right" },
-    marks: [
-      Plot.frame({ stroke: ink.grid }),
-      Plot.ruleY([0.5], { stroke: ink.grid, strokeDasharray: "2,3" }),
-      Plot.ruleX(solid, {
-        x: "quarter",
-        [columns ? "fx" : "fy"]: "sdk",
-        y1: (c: LabelledCohort) => c.interval!.low,
-        y2: (c: LabelledCohort) => c.interval!.high,
-        stroke: ink.muted,
-        strokeWidth: 2,
-        strokeOpacity: 0.6,
-      }),
-      Plot.dot(solid, {
-        x: "quarter",
-        [columns ? "fx" : "fy"]: "sdk",
-        y: (c: LabelledCohort) => c.interval!.rate,
-        r: 4,
-        fill: (c: LabelledCohort) => (c.partial ? ink.bg : ink.text),
-        stroke: ink.text,
-        strokeWidth: 1.5,
-      }),
-      Plot.text(thin, {
-        x: "quarter",
-        [columns ? "fx" : "fy"]: "sdk",
-        y: 0.5,
-        text: (c: LabelledCohort) => `${c.responded}/${c.eligible}`,
-        fill: ink.muted,
-        fontSize: 10,
-      }),
-      Plot.tip(
-        cohorts.filter((c) => c.eligible > 0),
-        Plot.pointer({
-          x: "quarter",
-          [columns ? "fx" : "fy"]: "sdk",
-          y: (c: LabelledCohort) => (c.eligible >= MIN_RATE_N ? c.interval!.rate : 0.5),
-          title: (c: LabelledCohort) =>
-            `${c.sdk}, ${fmtQuarter(c.quarter)}${c.partial ? " (in progress)" : ""}\n` +
-            `${c.responded} of ${c.eligible} answered within ${RESPONSE_TARGET_DAYS} days` +
-            (c.interval && c.eligible >= MIN_RATE_N
-              ? `\n${fmtPct(c.interval.rate)} (95% CI ${fmtPct(c.interval.low)}–${fmtPct(c.interval.high)})`
-              : ""),
-        }),
-      ),
-    ],
-  });
+  const total = (mix: Composition) => d3.sum(queueOrder, (key) => mix[key]);
+  const scale = Math.max(1, ...rows.map(({ mix }) => total(mix)));
+  return h("div", { class: "hbars" }, ...rows.map(({ label, mix }) => {
+    const description = queueOrder.map((key) => `${mix[key]} ${statusLabel[key].toLowerCase()}`).join(", ");
+    return h("div", { class: "hbar-row" }, h("span", { class: "hbar-label" }, label),
+      h("div", { class: "hbar-track" },
+        h("div", { class: "hbar", style: `width:${100 * total(mix) / scale}%`, role: "img", "aria-label": `${label}: ${description}` },
+          ...queueOrder.map((key) => mix[key] ? h("span", { style: `flex:${mix[key]};background:${statusColor[key]}`, title: `${statusLabel[key]}: ${mix[key]}` },
+            mix[key] / scale >= 0.05 ? String(mix[key]) : "") : null)),
+        h("span", { class: "hbar-total" }, total(mix))));
+  }));
 }

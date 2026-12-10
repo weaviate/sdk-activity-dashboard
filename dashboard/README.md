@@ -32,9 +32,9 @@ npm run build
 
 1. **State of the repos:** open issues and PRs (including team PRs), opened and closed/merged counts for the last 13 and 4 complete weeks on a shared scale, and a weekly bar chart stacking the issues and PRs still open at each week end.
 2. **Queue & turnaround:**
-   - *Team WIP vs waiting contributors:* open items per SDK on one scale, split into no 1st reply, team follow-up, on contributor, and team WIP.
-   - *First reply to outsiders:* answered items on a log time axis with median and interquartile box, beside the count still open with no reply (the right-censored tail).
-   - *Answered within 7 days, by quarter:* Wilson 95% intervals; small quarters show counts.
+   - *All open issues and non-draft PRs by SDK:* current queue by reply status, alongside each SDK's total open count at the last 26 Sunday closes.
+   - *External issues waiting for a first response:* 26 week-end counts split by wait age, with four-week arrivals, first responses, and closures without a response.
+   - *Replies within 7 days:* compares two four-week arrival cohorts after both have had a full response window. Small cohorts show counts.
 3. **Contribution policy:** external PR outcomes (merged, closed, still open) beside the merge rate of decided PRs with a 95% interval. An eight-quarter view groups external PRs by when they opened. A short count chart sits above a 100% stacked outcome chart on the same quarter axis; quarters with no PRs have no percentage bar.
 4. **Backlog health:** SDK Pulse's monthly backlog and flow small multiples.
 5. **Method:** definitions and thresholds.

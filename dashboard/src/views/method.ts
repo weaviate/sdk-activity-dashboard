@@ -28,8 +28,8 @@ export function method(ctx: Context): HTMLElement {
     ],
     [
       `Answered within ${RESPONSE_TARGET_DAYS} days`,
-      "Measured on items opened in each quarter. Items still younger than the target are left out, as are items the author withdrew before the target without a reply. " +
-        `Percentages appear only when at least ${MIN_RATE_N} items qualify; whiskers are Wilson 95% intervals.`,
+      "The comparison groups external issues and PRs by when they became ready. It uses two adjacent four-week windows ending at least seven days before the snapshot, excluding items closed without a reply within the target. " +
+        `Below ${MIN_RATE_N} eligible arrivals, the chart shows counts rather than a percentage.`,
     ],
     [
       "No 1st reply",
@@ -37,9 +37,8 @@ export function method(ctx: Context): HTMLElement {
         "Team follow-up is the rest of \"waiting on the team\": the team replied once, then the contributor replied last.",
     ],
     [
-      "First-reply turnaround",
-      "Items from outside the team that became ready in the last 180 days. The distribution covers answered items only, so the " +
-        "count of items still open with no reply sits beside it; the median alone would hide them.",
+      "Weekly first-response queue",
+      "This chart counts only issues opened outside the SDK team, not PRs. Each Sunday close is estimated from issue creation, first response and closure times. Issues leave on the first recorded team response (including a team closure) or on closure without one. The snapshot does not preserve every reopening. The four-way queue breakdown is shown only for the snapshot date.",
     ],
     [
       "External PR outcomes",

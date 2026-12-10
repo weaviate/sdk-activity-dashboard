@@ -106,13 +106,12 @@ export function backlogByGroup(rows: Row[], asOf: Date, months = 24): GroupLevel
   });
 }
 
-/** Repository-wide activity for the overview; unlike backlog, it includes team PRs. */
-export function repoOverview(rows: Row[], asOf: Date) {
+/** Activity in complete UTC weeks, including team PRs and excluding currently open drafts. */
+export function weeklyRepoActivity(rows: Row[], asOf: Date, weekCount: number) {
   const end = d3.utcMonday.floor(asOf);
-  const start = d3.utcMonday.offset(end, -13);
+  const start = d3.utcMonday.offset(end, -weekCount);
   const items = rows.filter((r) => r.status !== "draft");
-  const open = items.filter((r) => r.state === "open");
-  const weeks = d3.utcMondays(start, end).map((week) => {
+  return d3.utcMondays(start, end).map((week) => {
     const next = d3.utcMonday.offset(week, 1);
     const inWeek = (date: Date | null) => date !== null && date >= week && date < next;
     return {
@@ -123,6 +122,12 @@ export function repoOverview(rows: Row[], asOf: Date) {
       closed: items.filter((r) => inWeek(r.closedAt)).length,
     };
   });
+}
+
+/** Repository-wide activity for the overview; unlike backlog, it includes team PRs. */
+export function repoOverview(rows: Row[], asOf: Date) {
+  const weeks = weeklyRepoActivity(rows, asOf, 13);
+  const open = rows.filter((r) => r.state === "open" && r.status !== "draft");
   const totals = (window: typeof weeks) => ({
     opened: d3.sum(window, (w) => w.opened),
     closed: d3.sum(window, (w) => w.closed),
@@ -312,6 +317,36 @@ function scoredForResponse(rows: Row[], asOf: Date): Row[] {
 
 const answeredInTime = (r: Row) =>
   r.firstResponseAt !== null && r.firstResponseAt.getTime() - r.startAt.getTime() <= RESPONSE_TARGET_DAYS * DAY;
+
+export const ISSUE_WAIT_WEEKS = 26;
+
+/** Track external issues waiting for a first reply; score external issues and PRs in the separate arrival cohorts. */
+export function firstReplyTrend(rows: Row[], asOf: Date) {
+  const end = d3.utcMonday.floor(asOf);
+  const start = d3.utcMonday.offset(end, -4);
+  const externalIssues = rows.filter((r) => r.kind === "issue" && isExternal(r));
+  const weeks = d3.utcMondays(d3.utcMonday.offset(end, -ISSUE_WAIT_WEEKS), end).map((week) => {
+    const boundary = d3.utcMonday.offset(week, 1);
+    const waiting = externalIssues.filter((r) => r.startAt < boundary &&
+      (!r.firstResponseAt || r.firstResponseAt >= boundary) && (!r.closedAt || r.closedAt >= boundary));
+    const overdue = waiting.filter((r) => daysBetween(r.startAt, boundary) > RESPONSE_TARGET_DAYS).length;
+    return { weekEnd: d3.utcDay.offset(boundary, -1), total: waiting.length, overdue, withinTarget: waiting.length - overdue };
+  });
+  const inWindow = (date: Date | null): date is Date => date !== null && date >= start && date < end;
+  const arrived = externalIssues.filter((r) => inWindow(r.startAt)).length;
+  const replied = externalIssues.filter((r) => inWindow(r.firstResponseAt) && (!r.closedAt || r.firstResponseAt <= r.closedAt)).length;
+  const closedUnanswered = externalIssues.filter((r) => inWindow(r.closedAt) && (!r.firstResponseAt || r.closedAt < r.firstResponseAt)).length;
+
+  // Every arrival in the most recent complete cohort must have had the full response window.
+  const eligibleEnd = d3.utcMonday.floor(d3.utcDay.offset(asOf, -RESPONSE_TARGET_DAYS));
+  const scored = scoredForResponse(rows, asOf);
+  const cohort = (until: Date) => {
+    const from = d3.utcMonday.offset(until, -4);
+    const eligible = scored.filter((r) => r.startAt >= from && r.startAt < until);
+    return { from, until, eligible: eligible.length, answered: eligible.filter(answeredInTime).length };
+  };
+  return { weeks, arrived, replied, closedUnanswered, previous: cohort(d3.utcMonday.offset(eligibleEnd, -4)), latest: cohort(eligibleEnd) };
+}
 
 export interface FirstResponseSummary {
   /** External, non-draft items that became ready in the window. */
