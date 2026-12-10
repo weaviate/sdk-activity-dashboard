@@ -1,11 +1,18 @@
-/** Definitions and caveats, so readers can judge how far to trust each number. */
+/** Section 05: Definitions and caveats, styled as a scannable editorial reference grid. */
 import type { Context } from "../context";
 import { h, section } from "../dom";
 import { MIN_RATE_N, RESPONSE_TARGET_DAYS } from "../metrics";
 import { fmtInt } from "../theme";
 
 export function method(ctx: Context): HTMLElement {
-  const root = section("method", "Method", "How to read these numbers");
+  const root = section(
+    "method",
+    "05",
+    "Method & caveats",
+    "How to read these numbers",
+    "Definitions, inclusion rules, and snapshot boundaries behind every metric on this page.",
+  );
+
   const bots = ctx.sdks.reduce((sum, s) => sum + s.botItemsExcluded, 0);
   const defs: [string, string][] = [
     [
@@ -53,6 +60,29 @@ export function method(ctx: Context): HTMLElement {
       "The fetch reads up to the first 15 and last 5 comments and reviews per item, which covers the first response and the latest turn for nearly all items. Timestamps are UTC.",
     ],
   ];
-  root.append(h("dl", { class: "defs" }, ...defs.flatMap(([term, body]) => [h("dt", {}, term), h("dd", {}, body)])));
+
+  root.append(
+    h(
+      "div",
+      { class: "panel method-panel" },
+      h(
+        "dl",
+        { class: "defs-grid" },
+        ...defs.map(([term, body], i) =>
+          h(
+            "div",
+            { class: "def-item" },
+            h(
+              "dt",
+              {},
+              h("span", { class: "def-num" }, String(i + 1).padStart(2, "0")),
+              term,
+            ),
+            h("dd", {}, body),
+          ),
+        ),
+      ),
+    ),
+  );
   return root;
 }

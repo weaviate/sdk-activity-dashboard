@@ -1,28 +1,25 @@
 /**
- * Visual constants. Hues come from the Weaviate brand palette; each chart uses
- * one small categorical set so a colour never means two things on one chart.
+ * Light-mode editorial visual constants for Meridian.
+ * Every hue is calibrated for crisp contrast on pure white and warm alabaster surfaces.
  */
-import * as Plot from "@observablehq/plot";
 import * as d3 from "d3";
 
-/**
- * Every colour is a CSS custom property so the light/dark toggle restyles
- * rendered charts without re-rendering them. Values live in style.css under
- * `:root` (dark) and `[data-theme="light"]`.
- */
 export const ink = {
-  bg: "var(--bg)",
-  text: "var(--text)",
-  muted: "var(--muted)",
-  faint: "var(--faint)",
-  grid: "var(--grid)",
-};
+  bg: "#ffffff",
+  surface: "#f6f6f2",
+  text: "#130c49",
+  soft: "#333057",
+  muted: "#64637d",
+  faint: "#9897ad",
+  grid: "#e9e8e1",
+  rule: "#d8d7ce",
+} as const;
 
-/** Who opened an item. Team is deliberately quiet; outside groups stand out. */
+/** Who opened an item. Team stays calm and neutral; external groups carry visual weight. */
 export const groupColor = {
-  team: "var(--c-team)",
-  org: "var(--c-org)",
-  community: "var(--c-community)",
+  team: "#aebacb",
+  org: "#7666dc",
+  community: "#e2a322",
 } as const;
 
 export const groupLabel = {
@@ -31,21 +28,32 @@ export const groupLabel = {
   community: "Community",
 } as const;
 
-/** Monthly flow: arrivals above the axis, closures below. */
-export const flowColor = { opened: "var(--c-opened)", closed: "var(--c-closed)" } as const;
+/** Monthly flow: arrivals above zero, closures below. */
+export const flowColor = {
+  opened: "#2563a8",
+  closed: "#ce6d28",
+  partial: "#cfd5df",
+} as const;
 
-/** Reference lines on the waiting chart: the response target and the 30-day mark. */
-export const markColor = { target: "var(--c-good)", overdue: "var(--c-bad)" } as const;
+/** External PR outcomes. */
+export const outcomeColor = {
+  merged: "#1f8e5b",
+  closed: "#d64545",
+  open: "#aeb9ca",
+} as const;
 
-export const outcomeColor = { merged: "var(--c-good)", closed: "var(--c-bad)", open: "var(--c-team)" } as const;
-export const outcomeLabel = { merged: "Merged", closed: "Closed unmerged", open: "Still open" } as const;
+export const outcomeLabel = {
+  merged: "Merged",
+  closed: "Closed unmerged",
+  open: "Still open",
+} as const;
 
-/** Open-queue states, ordered by urgency for the team. */
+/** Open-queue states ordered by team urgency. */
 export const statusColor = {
-  noFirstReply: "var(--c-bad)",
-  teamFollowUp: "var(--c-followup)",
-  waitingOnContributor: "var(--c-org)",
-  teamWip: "var(--c-team)",
+  noFirstReply: "#d64545",
+  teamFollowUp: "#df7b24",
+  waitingOnContributor: "#6b5ce7",
+  teamWip: "#a4afc0",
 } as const;
 
 export const statusLabel = {
@@ -55,11 +63,27 @@ export const statusLabel = {
   teamWip: "Team WIP",
 } as const;
 
+/** Consistent categorical palette for the 5 SDK series on multi-line charts. */
+export const sdkPalette: Record<string, string> = {
+  python: "#2563a8",
+  typescript: "#d47026",
+  go: "#1d8a56",
+  java: "#765cd6",
+  csharp: "#64748b",
+};
+
+export const sdkFallbackPalette = ["#2563a8", "#d47026", "#1d8a56", "#765cd6", "#64748b"];
+
+export const openKindColor = {
+  issues: "#1f8e5b",
+  prs: "#6b5ce7",
+} as const;
+
 export const plotStyle = {
   background: "transparent",
   color: ink.muted,
   fontFamily: "Inter, system-ui, sans-serif",
-  fontSize: "12px",
+  fontSize: "11.5px",
   overflow: "visible",
 } as const;
 
@@ -68,39 +92,5 @@ export const fmtPct = d3.format(".0%");
 export const fmtMonth = d3.utcFormat("%b %Y");
 export const fmtShortMonth = d3.utcFormat("%b");
 export const fmtDate = d3.utcFormat("%-d %b %Y");
-export const fmtQuarter = (d: Date) => `Q${Math.floor(d.getUTCMonth() / 3) + 1} ’${String(d.getUTCFullYear()).slice(2)}`;
-
-export function fmtDays(days: number): string {
-  if (days < 1) return "<1 day";
-  if (days < 60) return `${Math.round(days)} days`;
-  if (days < 730) return `${Math.round(days / 30.4)} months`;
-  return `${(days / 365).toFixed(1)} years`;
-}
-
-/** Tick values for a log-scaled day axis. */
-export const dayTicks = [1, 7, 30, 90, 365, 730];
-
-/**
- * Axis marks for a log-scaled day axis. Plot's log scale overrides a custom
- * tickFormat function, so the axis is drawn explicitly. Set `x.axis: null`.
- */
-export function dayAxis(label: string) {
-  return [
-    Plot.gridX(dayTicks, { stroke: ink.grid, strokeOpacity: 1 }),
-    Plot.axisX(dayTicks, { tickFormat: () => "", label, labelAnchor: "right", labelArrow: "none", color: ink.muted }),
-    Plot.text(dayTicks, {
-      x: (d: number) => d,
-      text: dayTickFormat,
-      frameAnchor: "bottom",
-      dy: 14,
-      fill: ink.muted,
-      facetAnchor: "bottom",
-    }),
-  ];
-}
-export function dayTickFormat(d: number): string {
-  if (d < 7) return `${d}d`;
-  if (d < 30) return "1 wk";
-  if (d < 365) return `${Math.round(d / 30)} mo`;
-  return `${d / 365} yr`;
-}
+export const fmtQuarter = (d: Date) =>
+  `Q${Math.floor(d.getUTCMonth() / 3) + 1} ’${String(d.getUTCFullYear()).slice(2)}`;

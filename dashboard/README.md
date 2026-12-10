@@ -1,6 +1,6 @@
-# SDK Pulse (hybrid)
+# SDK Pulse
 
-A draft that combines SDK Pulse's overview and backlog charts with the queue, turnaround, and contribution-policy views from Signal Deck. It drops the item-level triage queue: every chart reports aggregates per SDK. [`../docs/dashboard-goals.md`](../docs/dashboard-goals.md) defines the goals and boundaries.
+The Meridian dashboard summarizes open work, response times, external contributions, and backlog trends across five Weaviate client SDKs. The header shows cross-SDK totals; the charts below break them down by SDK. [`../docs/dashboard-goals.md`](../docs/dashboard-goals.md) defines the goals and boundaries.
 
 ## View it
 
