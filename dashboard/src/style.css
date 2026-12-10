@@ -569,9 +569,6 @@ tbody th {
 .split-queue {
   grid-template-columns: minmax(380px, 5fr) minmax(460px, 7fr);
 }
-.split-policy {
-  grid-template-columns: minmax(460px, 7fr) minmax(380px, 6fr);
-}
 .split + .panel {
   margin-top: 16px;
 }
@@ -696,6 +693,12 @@ tbody th {
 
 /* ------------------------------------------------------------------ contribution policy */
 
+.pr-history {
+  margin-top: 32px;
+}
+.pr-history > .legend {
+  margin: 12px 0;
+}
 .outcomes {
   display: grid;
   gap: 14px;
@@ -778,64 +781,6 @@ tbody th {
   font-style: normal;
 }
 
-.posture-list {
-  display: grid;
-  gap: 10px;
-  margin-top: 14px;
-}
-.posture {
-  border: 1px solid var(--panel-border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  background: var(--panel-hover);
-}
-.posture header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-}
-.posture h4 {
-  margin: 0;
-  font: 700 14.5px var(--display);
-}
-.badge {
-  font-size: 11.5px;
-  font-weight: 600;
-  padding: 3px 10px;
-  border-radius: 999px;
-  color: var(--badge, var(--muted));
-  border: 1px solid color-mix(in srgb, var(--badge, var(--muted)) 40%, transparent);
-  background: color-mix(in srgb, var(--badge, var(--muted)) 12%, transparent);
-}
-.posture-review-constrained {
-  --badge: var(--c-bad);
-}
-.posture-often-declined {
-  --badge: var(--c-followup);
-}
-.posture-healthy {
-  --badge: var(--green);
-}
-.bstats {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 10px;
-}
-.bstat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.bstat-label {
-  color: var(--muted);
-  font-size: 11px;
-}
-.bstat-val {
-  font: 700 15px var(--display);
-}
-
 /* ------------------------------------------------------------------ method */
 
 .defs {
@@ -875,8 +820,7 @@ svg a {
   }
   .multiples,
   .split,
-  .split-queue,
-  .split-policy {
+  .split-queue {
     grid-template-columns: 1fr;
   }
   .defs {

@@ -42,10 +42,8 @@ export function method(ctx: Context): HTMLElement {
         "count of items still open with no reply sits beside it; the median alone would hide them.",
     ],
     [
-      "PR outcomes and posture",
-      "External PRs opened in the last 12 months. Merge rate uses decided PRs only (merged or closed) with a Wilson 95% interval. " +
-        "Posture is named only with at least 8 PRs: review-constrained when 30% or more are undecided, often declined when the whole interval is below 50%. " +
-        "First-time PRs are an author's first external PR to that repository in the fetched history.",
+      "External PR outcomes",
+      "The 12-month merge rate uses decided PRs only (merged or closed without merging), with a Wilson 95% interval. The quarterly chart instead shows outcomes as a share of all external PRs opened that quarter, including those still open.",
     ],
     [
       "Privacy",

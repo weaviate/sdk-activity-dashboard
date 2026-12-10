@@ -35,7 +35,7 @@ npm run build
    - *Team WIP vs waiting contributors:* open items per SDK on one scale, split into no 1st reply, team follow-up, on contributor, and team WIP.
    - *First reply to outsiders:* answered items on a log time axis with median and interquartile box, beside the count still open with no reply (the right-censored tail).
    - *Answered within 7 days, by quarter:* Wilson 95% intervals; small quarters show counts.
-3. **Contribution policy:** external PR outcomes (merged, closed, still open) beside the merge rate of decided PRs with a 95% interval, and a per-SDK card with breadth counts and a named review posture.
+3. **Contribution policy:** external PR outcomes (merged, closed, still open) beside the merge rate of decided PRs with a 95% interval. An eight-quarter view groups external PRs by when they opened. A short count chart sits above a 100% stacked outcome chart on the same quarter axis; quarters with no PRs have no percentage bar.
 4. **Backlog health:** SDK Pulse's monthly backlog and flow small multiples.
 5. **Method:** definitions and thresholds.
 

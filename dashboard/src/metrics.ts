@@ -411,6 +411,24 @@ export function externalPrFates(rows: Row[], asOf: Date, months = 24): PrFate[] 
     }));
 }
 
+/** Current outcomes by UTC quarter opened, including empty quarters and the quarter in progress. */
+export function quarterlyPrOutcomes(rows: Row[], asOf: Date) {
+  const quarter = d3.utcMonth.every(3)!;
+  const current = quarter.floor(asOf);
+  const quarters = d3.utcMonths(d3.utcMonth.offset(current, -21), d3.utcMonth.offset(current, 3), 3);
+  const cohorts = quarters.map((start) => ({ start, merged: 0, closed: 0, open: 0, total: 0 }));
+  const byStart = new Map(cohorts.map((c) => [+c.start, c]));
+  for (const row of rows) {
+    if (row.kind !== "pr" || !isExternal(row) || row.createdAt > asOf) continue;
+    const cohort = byStart.get(+quarter.floor(row.createdAt));
+    if (cohort) {
+      cohort[row.state]++;
+      cohort.total++;
+    }
+  }
+  return cohorts;
+}
+
 export interface PrOutcomeSummary {
   total: number;
   merged: number;

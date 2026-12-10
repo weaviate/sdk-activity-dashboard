@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagnose, monthlyFlow, posture, prepare, repoOverview, responseCohorts, wilson, type PrOutcomeSummary } from "./metrics";
+import { diagnose, monthlyFlow, posture, prepare, quarterlyPrOutcomes, repoOverview, responseCohorts, wilson, type PrOutcomeSummary } from "./metrics";
 import type { Item } from "./types";
 
 const asOf = new Date("2026-12-10T12:00:00Z");
@@ -94,6 +94,23 @@ describe("responseCohorts", () => {
     ]);
     const q4 = responseCohorts(rows, asOf, 1)[0];
     expect(q4).toMatchObject({ eligible: 2, responded: 1, partial: true });
+  });
+});
+
+describe("quarterlyPrOutcomes", () => {
+  it("groups external PR outcomes by opening quarter and retains empty quarters", () => {
+    const rows = prepare([
+      issue("2025-01-01T00:00Z", "2026-02-02T00:00Z", { kind: "pr", state: "merged" }),
+      issue("2025-03-31T23:59Z", null, { kind: "pr" }),
+      issue("2025-04-01T00:00Z", "2025-04-02T00:00Z", { kind: "pr" }),
+      issue("2025-01-01T00:00Z", null, { kind: "pr", group: "team" }),
+      issue("2025-01-01T00:00Z", null),
+    ]);
+    const quarters = quarterlyPrOutcomes(rows, asOf);
+    expect(quarters).toHaveLength(8);
+    expect(quarters[0]).toEqual({ start: new Date("2025-01-01T00:00Z"), merged: 1, closed: 0, open: 1, total: 2 });
+    expect(quarters[1]).toMatchObject({ merged: 0, closed: 1, open: 0, total: 1 });
+    expect(quarters[7]).toMatchObject({ start: new Date("2026-10-01T00:00Z"), total: 0 });
   });
 });
 
