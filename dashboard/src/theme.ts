@@ -32,7 +32,7 @@ export const groupLabel = {
 } as const;
 
 /** Monthly flow: arrivals above the axis, closures below. */
-export const flowColor = { opened: "var(--c-opened)", closed: "var(--c-good)" } as const;
+export const flowColor = { opened: "var(--c-opened)", closed: "var(--c-closed)" } as const;
 
 /** Reference lines on the waiting chart: the response target and the 30-day mark. */
 export const markColor = { target: "var(--c-good)", overdue: "var(--c-bad)" } as const;

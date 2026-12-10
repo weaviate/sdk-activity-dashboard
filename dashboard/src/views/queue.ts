@@ -53,6 +53,11 @@ export function queue(ctx: Context): HTMLElement {
         "Excludes draft PRs.",
         legend(QUEUE_ORDER.map((key) => ({ label: statusLabel[key], color: statusColor[key] }))),
         queueBars(mixes),
+        h("footer", { class: "note queue-footnote" },
+          h("strong", {}, statusLabel.teamFollowUp), ": someone outside the SDK team replied after the team. ",
+          h("strong", {}, statusLabel.waitingOnContributor), ": the SDK team replied last. ",
+          "Both labels ignore bots and describe reply order, not who owns the next step.",
+        ),
       ),
       figure(
         `First team reply to external items, last ${TURNAROUND_DAYS} days`,

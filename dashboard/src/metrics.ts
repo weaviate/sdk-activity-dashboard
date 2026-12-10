@@ -106,6 +106,36 @@ export function backlogByGroup(rows: Row[], asOf: Date, months = 24): GroupLevel
   });
 }
 
+/** Repository-wide activity for the overview; unlike backlog, it includes team PRs. */
+export function repoOverview(rows: Row[], asOf: Date) {
+  const end = d3.utcMonday.floor(asOf);
+  const start = d3.utcMonday.offset(end, -13);
+  const items = rows.filter((r) => r.status !== "draft");
+  const open = items.filter((r) => r.state === "open");
+  const weeks = d3.utcMondays(start, end).map((week) => {
+    const next = d3.utcMonday.offset(week, 1);
+    const inWeek = (date: Date | null) => date !== null && date >= week && date < next;
+    return {
+      weekEnd: d3.utcDay.offset(next, -1),
+      openIssues: items.filter((r) => r.kind === "issue" && isOpenAt(r, next)).length,
+      openPrs: items.filter((r) => r.kind === "pr" && isOpenAt(r, next)).length,
+      opened: items.filter((r) => inWeek(r.createdAt)).length,
+      closed: items.filter((r) => inWeek(r.closedAt)).length,
+    };
+  });
+  const totals = (window: typeof weeks) => ({
+    opened: d3.sum(window, (w) => w.opened),
+    closed: d3.sum(window, (w) => w.closed),
+  });
+  return {
+    openIssues: open.filter((r) => r.kind === "issue").length,
+    openPrs: open.filter((r) => r.kind === "pr").length,
+    weeks,
+    last13: totals(weeks),
+    last4: totals(weeks.slice(-4)),
+  };
+}
+
 // ---------------------------------------------------------------- diagnosis
 
 export type Trend = "growing" | "shrinking" | "steady" | "low-volume";

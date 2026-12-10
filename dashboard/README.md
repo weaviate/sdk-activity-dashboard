@@ -30,7 +30,7 @@ npm run build
 
 ## Sections
 
-1. **At a glance:** one card per SDK with backlog size and trend verdict, the count of items with no first reply and how many of those are past 7 days, the longest current wait, and the 7-day response rate.
+1. **State of the repos:** open issues and PRs (including team PRs), opened and closed/merged counts for the last 13 and 4 complete weeks on a shared scale, and a weekly bar chart stacking the issues and PRs still open at each week end.
 2. **Queue & turnaround:**
    - *Team WIP vs waiting contributors:* open items per SDK on one scale, split into no 1st reply, team follow-up, on contributor, and team WIP.
    - *First reply to outsiders:* answered items on a log time axis with median and interquartile box, beside the count still open with no reply (the right-censored tail).

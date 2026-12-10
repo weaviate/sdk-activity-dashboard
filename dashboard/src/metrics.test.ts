@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagnose, monthlyFlow, posture, prepare, responseCohorts, wilson, type PrOutcomeSummary } from "./metrics";
+import { diagnose, monthlyFlow, posture, prepare, repoOverview, responseCohorts, wilson, type PrOutcomeSummary } from "./metrics";
 import type { Item } from "./types";
 
 const asOf = new Date("2026-12-10T12:00:00Z");
@@ -15,7 +15,7 @@ function issue(created: string, closed: string | null, extra: Partial<Item> = {}
     closed,
     state: closed ? "closed" : "open",
     firstResponse: null,
-    ...(closed ? {} : { status: "unanswered" }),
+    ...(closed ? {} : { status: "unanswered", waitingSince: created }),
     ...extra,
   };
 }
@@ -32,6 +32,28 @@ describe("monthlyFlow", () => {
   it("excludes team PRs from the backlog", () => {
     const pr = issue("2026-11-02T00:00Z", null, { kind: "pr", group: "team", status: "team-wip" });
     expect(monthlyFlow(prepare([pr]), asOf, 1)[0].backlog).toBe(0);
+  });
+});
+
+describe("repoOverview", () => {
+  it("counts issue and PR events in complete weeks and splits outstanding items by kind", () => {
+    const rows = prepare([
+      issue("2026-08-31T00:00Z", "2026-09-07T00:00Z", { kind: "pr", group: "team", state: "merged" }),
+      issue("2026-08-01T00:00Z", "2026-11-09T00:00Z"), // carried in; closes at the start of the four-week window
+      issue("2026-09-07T00:00Z", null),
+      issue("2026-12-01T00:00Z", null, { kind: "pr", group: "team", status: "team-wip" }),
+      issue("2026-12-01T00:00Z", null, { kind: "pr", status: "draft" }),
+      issue("2026-12-06T23:59Z", null), // last minute of the flow window
+      issue("2026-12-07T00:00Z", null), // open now, outside the flow window
+    ]);
+    const summary = repoOverview(rows, asOf);
+    expect(summary.weeks).toHaveLength(13);
+    expect(summary.weeks[0]).toMatchObject({ weekEnd: new Date("2026-09-13T00:00Z"), openIssues: 2, openPrs: 0 });
+    expect(summary.weeks[8].openIssues).toBe(2);
+    expect(summary.weeks[9].openIssues).toBe(1);
+    expect(summary.weeks[12]).toMatchObject({ openIssues: 2, openPrs: 1 });
+    expect(summary).toMatchObject({ openIssues: 3, openPrs: 1,
+      last13: { opened: 3, closed: 2 }, last4: { opened: 2, closed: 1 } });
   });
 });
 

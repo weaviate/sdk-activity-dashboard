@@ -61,7 +61,8 @@
   --c-team: #7d8aae;
   --c-org: #a590dd;
   --c-community: #f9f15d;
-  --c-opened: #7ad6eb;
+  --c-opened: #81b7ff;
+  --c-closed: #ffb554;
   --c-good: #61bd73;
   --c-bad: #f4404e;
   --c-spark-end: #0069b4;
@@ -115,7 +116,8 @@
   --c-team: #9aa3c0;
   --c-org: #8b6fd6;
   --c-community: #e8b500;
-  --c-opened: #2aa6c9;
+  --c-opened: #2764ac;
+  --c-closed: #a55300;
   --c-good: #2e9a49;
   --c-bad: #de3341;
   --c-spark-end: #0069b4;
@@ -459,25 +461,6 @@ main {
   background: linear-gradient(180deg, var(--card-top), var(--card-bottom));
   border: 1px solid var(--panel-border);
   overflow: hidden;
-  transition:
-    transform 0.2s ease,
-    border-color 0.2s ease;
-}
-.card:hover {
-  transform: translateY(-2px);
-  border-color: var(--card-border-hover);
-}
-.trend-growing .trend-badge {
-  --badge: var(--alert);
-}
-.trend-shrinking .trend-badge {
-  --badge: var(--green);
-}
-.trend-steady .trend-badge {
-  --badge: var(--teal);
-}
-.trend-badge {
-  align-self: flex-start;
 }
 .repo {
   display: inline-flex;
@@ -493,11 +476,6 @@ main {
   object-fit: contain;
   flex: none;
 }
-.card-hero {
-  display: flex;
-  align-items: flex-end;
-  gap: 16px;
-}
 .big {
   font: 800 48px/1 var(--display);
   margin: 0;
@@ -508,44 +486,33 @@ main {
   font-size: 12px;
   margin: 4px 0 0;
 }
-.spark {
-  flex: 1;
-  min-width: 0;
+.card h4 {
+  margin: 0 0 8px;
+  font: 600 13px var(--display);
 }
-.spark svg {
+.flow-windows {
+  table-layout: fixed;
+  color: var(--text-soft);
+}
+.flow-windows th,
+.flow-windows td {
+  padding: 4px 3px;
+  font-size: 12px;
+  border: none;
+}
+.flow-windows tr > :first-child {
+  width: 100px;
+}
+.flow-windows i {
+  display: block;
+  height: 6px;
+  border-radius: 2px;
+}
+.repo-flow svg {
+  display: block;
   width: 100%;
   height: auto;
-}
-.kpis {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.kpi {
-  padding: 4px 9px;
-  border-radius: 999px;
-  border: 1px solid var(--panel-border);
-  background: var(--panel-hover);
-  color: var(--text-soft);
-  font-size: 12px;
-}
-.kpi::before {
-  content: "•";
-  color: var(--muted);
-  margin-right: 5px;
-}
-.mixbar {
-  display: flex;
-  gap: 2px;
-  height: 8px;
-  border-radius: 4px;
-  overflow: hidden;
-}
-.mix {
-  margin-top: auto;
+  margin-top: 8px;
 }
 /* ------------------------------------------------------------------ tables */
 
@@ -607,6 +574,11 @@ tbody th {
 }
 .split + .panel {
   margin-top: 16px;
+}
+.queue-footnote {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--panel-border);
 }
 .hbars {
   display: grid;

@@ -1,7 +1,7 @@
 /** Definitions and caveats, so readers can judge how far to trust each number. */
 import type { Context } from "../context";
 import { h, section } from "../dom";
-import { MIN_RATE_N, MIN_TREND_EVENTS, RESPONSE_TARGET_DAYS } from "../metrics";
+import { MIN_RATE_N, RESPONSE_TARGET_DAYS } from "../metrics";
 import { fmtInt } from "../theme";
 
 export function method(ctx: Context): HTMLElement {
@@ -18,10 +18,9 @@ export function method(ctx: Context): HTMLElement {
       "All open issues plus open, non-draft pull requests from outside the SDK team. The team's own PRs are work in progress, not backlog.",
     ],
     [
-      "Growing vs temporary",
-      "A trend is called only when the backlog moved by at least 15% (or 3 items) over the last six complete months and at least " +
-        `${MIN_TREND_EVENTS} items moved. It is labelled structural when inflow beat closures in four or more of those six months. ` +
-        "Arrival and closure rates are compared with the prior twelve months using a ±2σ Poisson band, so small SDKs are not called on noise.",
+      "State of the repos",
+      "Open now counts issues and PRs, including team PRs. The bars count openings and closures (including merges) over the last 13 complete Monday–Sunday weeks (UTC) and the last 4 of those weeks. Both columns use the same count scale across repos. Bots and currently open drafts are excluded. " +
+        "Each weekly bar stacks the issues and PRs still open at the end of Sunday, based on creation and closure dates.",
     ],
     [
       "Waiting on the team",
