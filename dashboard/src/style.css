@@ -749,18 +749,12 @@ main {
   height: auto;
 }
 
-/* ------------------------------------------------------------------ 02 queue & turnaround */
+/* ------------------------------------------------------------------ 03 queue & turnaround */
 
 .queue-panels {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 26px;
-}
-
-.split-2 {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
 }
 
 .hbars {
@@ -902,20 +896,18 @@ table.reply-rates {
 }
 .reply-rates thead th:first-child {
   border-top-left-radius: 8px;
-  width: 18%;
 }
-.reply-rates thead th:nth-child(2),
-.reply-rates thead th:nth-child(3) {
-  width: 34%;
+.reply-rates th,
+.reply-rates td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.reply-rates thead th.th-right {
-  text-align: right;
-  border-top-right-radius: 8px;
-  width: 14%;
+.reply-rates tr > th:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--surface);
 }
-.th-main {
-  display: block;
-}
+.quarter-rate,
 .th-sub {
   display: block;
   font: 400 11px/1.3 var(--mono);
@@ -956,34 +948,6 @@ table.reply-rates {
   vertical-align: 0;
 }
 
-.rate-cell-top {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
-.rate-pct {
-  font: 700 15px/1 var(--display);
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.rate-frac {
-  font: 400 12px/1 var(--mono);
-  color: var(--muted);
-}
-.reply-rate-track {
-  height: 7px;
-  border-radius: 99px;
-  background: var(--surface-subtle);
-  overflow: hidden;
-}
-.reply-rate-track i {
-  display: block;
-  height: 100%;
-  border-radius: 99px;
-}
-
 .sdk-title-dot {
   display: inline-flex;
   align-items: center;
@@ -1001,20 +965,8 @@ table.reply-rates {
   font-style: italic;
   font-size: 13px;
 }
-.rate-low-n {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.mono-val {
-  font: 500 13px/1 var(--mono);
-  color: var(--ink-2);
-}
-.rate-shift {
-  text-align: right;
-}
 
-/* ------------------------------------------------------------------ 03 external PR quality */
+/* ------------------------------------------------------------------ 04 external PR quality */
 
 .outcomes {
   display: grid;
@@ -1200,12 +1152,13 @@ table.reply-rates {
   letter-spacing: -0.015em;
 }
 
-.pr-history-row {
+.sdk-card-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
   gap: 12px;
 }
-.pr-history-card {
+.pr-history-card,
+.monthly-card {
   padding: 16px 12px;
 }
 .pr-history-card .pr-card-head {
@@ -1224,23 +1177,13 @@ table.reply-rates {
   border-bottom: 1px solid var(--border-subtle);
 }
 
-/* ------------------------------------------------------------------ 04 backlog health */
+/* ------------------------------------------------------------------ 02 monthly open work */
 
-.backlog-row {
-  display: grid;
-  gap: 18px;
+.monthly-section + .monthly-section {
+  margin-top: 24px;
 }
-.backlog-row-2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.backlog-row-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 18px;
-}
-.backlog-badges {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.monthly-section > h3 {
+  margin-bottom: 12px;
 }
 
 /* ------------------------------------------------------------------ 05 method & colophon */
@@ -1361,9 +1304,6 @@ svg [aria-label="x-grid"] line {
 }
 
 @media (max-width: 960px) {
-  .split-2,
-  .backlog-row-2,
-  .backlog-row-3,
   .defs-grid {
     grid-template-columns: 1fr;
   }

@@ -16,7 +16,7 @@ export function prHistory(ctx: Context): HTMLElement {
   }));
   const maxCount = Math.max(1, ...repos.flatMap(({ cohorts }) => cohorts.map((c) => c.total)));
 
-  const cards = h("div", { class: "pr-history-row" });
+  const cards = h("div", { class: "sdk-card-grid" });
 
   for (const [i, { sdk, cohorts }] of repos.entries()) {
     const chart = h("div", { class: "chart" });

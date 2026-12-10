@@ -1,211 +1,89 @@
-/** Section 04: Monthly backlog stacked by author group, aligned over diverging monthly flow. */
-import * as d3 from "d3";
+/** Monthly open work and flow for issues and PRs, with one card per SDK. */
 import * as Plot from "@observablehq/plot";
-import type { Context } from "../context";
-import { onResize } from "../context";
+import { onResize, type Context } from "../context";
 import { h, legend, replace, section } from "../dom";
-import { backlogByGroup, monthlyFlow } from "../metrics";
-import { flowColor, fmtMonth, groupColor, groupLabel, ink, plotStyle, sdkFallbackPalette, sdkPalette } from "../theme";
+import { monthlyOpenWork } from "../metrics";
+import { flowColor, fmtMonth, groupColor, groupLabel, ink, plotStyle } from "../theme";
+import type { Kind } from "../types";
 
-const MONTHS = 24;
+const groups = ["staff", "community"] as const;
+type Activity = ReturnType<typeof monthlyOpenWork>;
 
 export function backlog(ctx: Context): HTMLElement {
-  const legendStrip = h(
-    "div",
-    { class: "legend-strip" },
-    legend(
-      [
-        { label: groupLabel.community, color: groupColor.community },
-        { label: groupLabel.org, color: groupColor.org },
-        { label: groupLabel.team, color: groupColor.team },
-      ],
-      "Backlog",
-    ),
-    legend(
-      [
+  const root = section(
+    "backlog", "02", "Repository activity", "Monthly open work, arrivals and closures",
+    "Lines show open items by author at each month end. Bars count openings and closures in that month. Each SDK has its own vertical scale; the current month runs through the snapshot date.",
+    h("div", { class: "legend-strip" },
+      legend(groups.map((g) => ({ label: groupLabel[g], color: groupColor[g], marker: "line" })), "Open"),
+      legend([
         { label: "Opened", color: flowColor.opened },
         { label: "Closed", color: flowColor.closed },
-        { label: "Current month", color: flowColor.partial },
-      ],
-      "Flow",
+        { label: "Partial month", color: flowColor.partial },
+      ], "Flow"),
     ),
   );
 
-  const root = section(
-    "backlog",
-    "04",
-    "Backlog health",
-    "Monthly backlog, arrivals and closures",
-    "Stacked open backlog by author group above monthly arrivals and closures over 24 months. Each SDK uses its own vertical scale.",
-    legendStrip,
-  );
-
-  // Balanced 2-top (Python, TypeScript) + 3-bottom (Go, Java, C#) grid.
-  const primaryRow = h("div", { class: "backlog-row backlog-row-2" });
-  const secondaryRow = h("div", { class: "backlog-row backlog-row-3" });
-
-  for (const [i, sdk] of ctx.sdks.entries()) {
-    const rows = ctx.rowsBySdk.get(sdk.id) ?? [];
-    const levels = backlogByGroup(rows, ctx.asOf, MONTHS);
-    const flow = monthlyFlow(rows, ctx.asOf, MONTHS);
-    const isPrimary = sdk.id === "python" || sdk.id === "typescript";
-    const color = sdkPalette[sdk.id] ?? sdkFallbackPalette[i % sdkFallbackPalette.length];
-
-    // Latest point total for scannable card header badge.
-    const latestMonth = levels.length ? levels[levels.length - 1].month.getTime() : 0;
-    const latestOpen = d3.sum(
-      levels.filter((d) => d.month.getTime() === latestMonth),
-      (d) => d.count,
-    );
-    const lastComplete = [...flow].reverse().find((m) => !m.partial);
-    const lastNet = lastComplete ? lastComplete.opened - lastComplete.closed : 0;
-    const lastNetText = lastComplete
-      ? `${fmtMonth(lastComplete.month).split(" ")[0]}: ${lastNet > 0 ? "+" : lastNet < 0 ? "−" : ""}${Math.abs(lastNet)}`
-      : "";
-
-    const body = h("div", { class: "chart" });
-    const card = h(
-      "figure",
-      { class: "panel backlog-card" },
-      h(
-        "figcaption",
-        { class: "panel-head pr-card-head" },
-        h("h3", { class: "sdk-title-dot" }, h("span", { class: "sdk-dot", style: `--c:${color}`, "aria-hidden": "true" }), sdk.label),
-        h(
-          "div",
-          { class: "backlog-badges" },
-          h("span", { class: "mono-badge" }, `${latestOpen} in backlog`),
-          lastNetText
-            ? h(
-                "span",
-                { class: `delta-pill ${lastNet < 0 ? "is-good" : lastNet > 0 ? "is-warn" : "is-neutral"}`, title: "Net opened minus closed in the latest complete month" },
-                lastNetText,
-              )
-            : null,
-        ),
-      ),
-      body,
-    );
-
-    (isPrimary ? primaryRow : secondaryRow).append(card);
-    onResize(body, (width) =>
-      replace(
-        body,
-        h("p", { class: "chart-micro-label" }, "Open backlog by author"),
-        levelChart(levels, width, ctx.asOf),
-        h("p", { class: "chart-micro-label chart-micro-label-spaced" }, "Monthly flow · ↑ opened / ↓ closed"),
-        flowChart(flow, width),
-      ),
-    );
+  for (const kind of ["issue", "pr"] as const) {
+    const title = kind === "issue" ? "Issues" : "Pull requests";
+    root.append(h("section", { class: "monthly-section" }, h("h3", {}, title),
+      h("div", { class: "sdk-card-grid" }, ...ctx.sdks.map((sdk) => {
+        const activity = monthlyOpenWork(ctx.rowsBySdk.get(sdk.id) ?? [], kind, ctx.asOf);
+        return monthlyCard(sdk.label, kind, activity);
+      })),
+    ));
   }
-
-  root.append(primaryRow, secondaryRow);
   return root;
 }
 
-function levelChart(levels: ReturnType<typeof backlogByGroup>, width: number, asOf: Date) {
-  const order = ["team", "org", "community"];
-  return Plot.plot({
-    width,
-    height: 152,
-    marginLeft: 34,
-    marginRight: 8,
-    marginTop: 8,
-    marginBottom: 8,
-    style: plotStyle,
-    ariaLabel: "Monthly open backlog stacked by author group",
-    x: { type: "utc", axis: null, domain: xDomain(asOf) },
-    y: { grid: true, nice: true, ticks: 3, label: null, tickFormat: "d", tickSize: 0 },
-    color: {
-      domain: order,
-      range: order.map((g) => groupColor[g as keyof typeof groupColor]),
-    },
-    marks: [
-      Plot.areaY(levels, {
-        x: "month",
-        y: "count",
-        fill: "group",
-        z: "group",
-        order,
-        curve: "step-after",
-        fillOpacity: 0.9,
+function monthlyCard(sdk: string, kind: Kind, activity: Activity) {
+  const latest = activity[activity.length - 1];
+  const closedLabel = kind === "issue" ? "closed" : "closed or merged";
+  const chart = h("div", { class: "chart" });
+  onResize(chart, (width) => {
+    const shared = {
+      width, marginLeft: 28, marginRight: 8, marginTop: 8, style: plotStyle,
+      x: { type: "band" as const, domain: activity.map((m) => m.month), padding: 0.18, tickSize: 0, label: null },
+    };
+    const levels = activity.flatMap((m) => groups.map((group) => ({
+      month: m.month, group, count: m[group],
+      title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}\n${groupLabel[group]}: ${m[group]} open`,
+    })));
+    const bars = activity.flatMap((m) => [
+      { month: m.month, count: m.opened, color: m.partial ? flowColor.partial : flowColor.opened, title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}: ${m.opened} opened` },
+      { month: m.month, count: -m.closed, color: m.partial ? flowColor.partial : flowColor.closed, title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}: ${m.closed} ${closedLabel}` },
+    ]);
+    replace(chart,
+      h("p", { class: "chart-micro-label" }, "Open by author"),
+      Plot.plot({
+        ...shared, height: 120, marginBottom: 6,
+        ariaLabel: `${sdk}: open ${kind === "issue" ? "issues" : "PRs"} by author`,
+        x: { ...shared.x, axis: null },
+        y: { domain: [0, Math.max(1, ...levels.map((d) => d.count))], grid: true, ticks: 3, label: null },
+        color: { domain: groups, range: groups.map((g) => groupColor[g]) },
+        marks: [
+          Plot.ruleY([0], { stroke: ink.rule }),
+          Plot.lineY(levels, { x: "month", y: "count", stroke: "group", strokeWidth: 2 }),
+          Plot.dot(levels, { x: "month", y: "count", fill: "group", r: 2, title: "title" }),
+        ],
       }),
-      Plot.ruleY([0], { stroke: ink.rule }),
-      Plot.tip(
-        levels,
-        Plot.pointerX(
-          Plot.stackY({
-            x: "month",
-            y: "count",
-            fill: "group",
-            z: "group",
-            order,
-            channels: { Who: (d: { group: keyof typeof groupLabel }) => groupLabel[d.group] },
-            title: (d: { month: Date; group: keyof typeof groupLabel; count: number }) =>
-              `${fmtMonth(d.month)}\n${groupLabel[d.group]}: ${d.count} open`,
-          }),
-        ),
-      ),
-    ],
-  });
-}
-
-function flowChart(flow: ReturnType<typeof monthlyFlow>, width: number) {
-  const bars = flow.flatMap((m) => [
-    { month: m.month, value: m.opened, kind: "Opened", partial: m.partial, m },
-    { month: m.month, value: -m.closed, kind: "Closed", partial: m.partial, m },
-  ]);
-  return Plot.plot({
-    width,
-    height: 126,
-    marginLeft: 34,
-    marginRight: 8,
-    marginTop: 6,
-    marginBottom: 24,
-    style: plotStyle,
-    ariaLabel: "Monthly opened and closed item counts",
-    x: {
-      type: "band",
-      tickFormat: (d: Date) => (d.getUTCMonth() === 0 ? String(d.getUTCFullYear()) : ""),
-      tickSize: 0,
-      label: null,
-      padding: 0.2,
-    },
-    y: {
-      grid: true,
-      ticks: 4,
-      tickFormat: (d: number) => String(Math.abs(d)),
-      label: null,
-      tickSize: 0,
-    },
-    marks: [
-      Plot.barY(bars, {
-        x: "month",
-        y: "value",
-        fill: barColor,
-        rx: 1.5,
+      h("p", { class: "chart-micro-label chart-micro-label-spaced" }, `↑ Opened / ↓ ${closedLabel}`),
+      Plot.plot({
+        ...shared, height: 114, marginBottom: 25,
+        ariaLabel: `${sdk}: monthly ${kind === "issue" ? "issue" : "PR"} openings and closures`,
+        x: { ...shared.x, ticks: [activity[0].month, activity[Math.floor(activity.length / 2)].month, latest.month],
+          tickFormat: (d: Date) => fmtMonth(d).replace(/ 20/, " ’") },
+        y: { grid: true, ticks: 4, tickFormat: (d: number) => String(Math.abs(d)), label: null },
+        color: { type: "identity" },
+        marks: [
+          Plot.barY(bars, { x: "month", y: "count", fill: "color", title: "title" }),
+          Plot.ruleY([0], { stroke: ink.soft }),
+        ],
       }),
-      Plot.ruleY([0], { stroke: ink.soft, strokeWidth: 1 }),
-      Plot.tip(
-        flow,
-        Plot.pointerX({
-          x: "month",
-          y: 0,
-          title: (m: ReturnType<typeof monthlyFlow>[number]) =>
-            `${fmtMonth(m.month)}${m.partial ? " (in progress)" : ""}\nOpened ${m.opened} · Closed ${m.closed}\nNet ${m.opened - m.closed >= 0 ? "+" : ""}${m.opened - m.closed}`,
-        }),
-      ),
-    ],
+    );
   });
-}
-
-function barColor(d: { partial: boolean; kind: string }): string {
-  if (d.partial) return flowColor.partial;
-  return d.kind === "Opened" ? flowColor.opened : flowColor.closed;
-}
-
-function xDomain(asOf: Date): [Date, Date] {
-  const end = new Date(Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth() + 1, 1));
-  const start = new Date(Date.UTC(end.getUTCFullYear(), end.getUTCMonth() - MONTHS, 1));
-  return [start, asOf];
+  return h("figure", { class: "panel monthly-card" },
+    h("figcaption", { class: "panel-head pr-card-head" }, h("h4", {}, sdk),
+      h("span", { class: "mono-badge" }, `${latest.staff + latest.community} open`)),
+    chart,
+  );
 }

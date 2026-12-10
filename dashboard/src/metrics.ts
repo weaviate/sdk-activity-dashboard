@@ -5,7 +5,7 @@
  * clock, so a snapshot renders identically whenever it is viewed.
  */
 import * as d3 from "d3";
-import type { Group, Item, Status } from "./types";
+import type { Item, Kind, Status } from "./types";
 
 export const DAY = 86_400_000;
 
@@ -86,23 +86,24 @@ export function monthlyFlow(rows: Row[], asOf: Date, months = 24): MonthFlow[] {
   });
 }
 
-export interface GroupLevel {
-  month: Date;
-  group: Group;
-  count: number;
-}
-
-/** Backlog size at each month end, split by who opened the item. */
-export function backlogByGroup(rows: Row[], asOf: Date, months = 24): GroupLevel[] {
-  const backlog = rows.filter(inBacklog);
-  return monthWindow(asOf, months).flatMap((month) => {
+/** Monthly activity for one item kind, across all authors except bots and excluding current drafts.
+ * Completed months end just before the next UTC month; the partial month includes events at asOf.
+ */
+export function monthlyOpenWork(rows: Row[], kind: Kind, asOf: Date, months = 24) {
+  const items = rows.filter((r) => r.kind === kind && r.status !== "draft");
+  return monthWindow(asOf, months).map((month) => {
     const next = d3.utcMonth.offset(month, 1);
-    const end = next > asOf ? asOf : next;
-    return (["team", "org", "community"] as Group[]).map((group) => ({
-      month: end,
-      group,
-      count: backlog.filter((r) => r.group === group && isOpenAt(r, end)).length,
-    }));
+    const partial = next > asOf;
+    const inMonth = (d: Date | null) => d !== null && d >= month && d < next && d <= asOf;
+    const open = items.filter((r) => partial
+      ? r.createdAt <= asOf && (!r.closedAt || r.closedAt > asOf)
+      : isOpenAt(r, next));
+    const community = open.filter((r) => r.group === "community").length;
+    return {
+      month, partial, staff: open.length - community, community,
+      opened: items.filter((r) => inMonth(r.createdAt)).length,
+      closed: items.filter((r) => inMonth(r.closedAt)).length,
+    };
   });
 }
 

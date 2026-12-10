@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diagnose, firstReplyTrend, monthlyFlow, posture, prepare, quarterlyPrOutcomes, repoOverview, responseCohorts, wilson, type PrOutcomeSummary } from "./metrics";
+import { diagnose, firstReplyTrend, monthlyFlow, monthlyOpenWork, posture, prepare, quarterlyPrOutcomes, repoOverview, responseCohorts, wilson, type PrOutcomeSummary } from "./metrics";
 import type { Item } from "./types";
 
 const asOf = new Date("2026-12-10T12:00:00Z");
@@ -32,6 +32,22 @@ describe("monthlyFlow", () => {
   it("excludes team PRs from the backlog", () => {
     const pr = issue("2026-11-02T00:00Z", null, { kind: "pr", group: "team", status: "team-wip" });
     expect(monthlyFlow(prepare([pr]), asOf, 1)[0].backlog).toBe(0);
+  });
+});
+
+describe("monthlyOpenWork", () => {
+  it("counts both staff groups once, includes maintainer PRs, and assigns boundary events to the right month", () => {
+    const rows = prepare([
+      issue("2026-10-01T00:00Z", "2026-12-01T00:00Z", { kind: "pr", state: "merged", group: "team" }),
+      issue("2026-11-01T00:00Z", null, { kind: "pr", group: "org" }),
+      issue("2026-12-10T12:00Z", null, { kind: "pr" }),
+      issue("2026-11-01T00:00Z", null, { kind: "pr", status: "draft" }),
+      issue("2026-11-01T00:00Z", null),
+    ]);
+    expect(monthlyOpenWork(rows, "pr", asOf, 2)).toMatchObject([
+      { opened: 1, closed: 0, staff: 2, community: 0, partial: false },
+      { opened: 1, closed: 1, staff: 1, community: 1, partial: true },
+    ]);
   });
 });
 

@@ -17,12 +17,12 @@ export function method(ctx: Context): HTMLElement {
   const defs: [string, string][] = [
     [
       "Author groups",
-      "SDK team = logins on the internal staff roster. Other Weaviate staff = organisation members not on the roster (for example, core database engineers). Community = everyone else. Bots are removed entirely " +
+      "Weaviate staff includes anyone on the maintainer roster or identified by GitHub as an organisation member or owner. Community covers all remaining authors. The monthly charts count each item once, regardless of overlapping roles. Bots are excluded " +
         `(${fmtInt(bots)} items in this snapshot).`,
     ],
     [
-      "Backlog",
-      "All open issues plus open, non-draft pull requests from outside the SDK team. The team's own PRs are work in progress, not backlog.",
+      "Monthly open work",
+      "Each point counts issues or PRs still open at month end, or at the snapshot date for the partial month. Bars count items created and closed in that month; PR closures include merges. Currently open drafts are excluded throughout. Historical counts use creation and closure dates and may miss reopenings.",
     ],
     [
       "State of the repos",
@@ -30,22 +30,21 @@ export function method(ctx: Context): HTMLElement {
         "Each weekly bar stacks the issues and PRs still open at the end of Sunday, based on creation and closure dates.",
     ],
     [
-      "Waiting on the team",
-      "An open external item with no comment, review, or close by an SDK team member yet, or where a non-team human posted after the team's last reply. Bot comments never count as a response. Pull requests start waiting when marked ready for review.",
+      "Maintainer responses",
+      "For response and contribution metrics, external means the author is not on the maintainer roster, not necessarily outside Weaviate. A response is a recorded comment, review, or closure by a maintainer other than the author; bots do not count.",
     ],
     [
       `Answered within ${RESPONSE_TARGET_DAYS} days`,
-      "The comparison groups external issues and PRs by when they became ready. It uses two adjacent four-week windows ending at least seven days before the snapshot, excluding items closed without a reply within the target. " +
+      "Items are grouped by the UTC quarter when the issue opened or the PR became ready. The current quarter is partial. The denominator excludes arrivals younger than seven days and items closed without a response within seven days. " +
         `Below ${MIN_RATE_N} eligible arrivals, the chart shows counts rather than a percentage.`,
     ],
     [
       "No 1st reply",
-      "An open, non-draft issue or PR from outside the SDK team that no team member has commented on, reviewed, or closed. " +
-        "Team follow-up is the rest of \"waiting on the team\": the team replied once, then the contributor replied last.",
+      "An open external issue or non-draft PR with no maintainer response. Maintainer follow-up means a maintainer responded and someone outside the roster spoke afterward.",
     ],
     [
       "Weekly first-response queue",
-      "This chart counts only issues opened outside the SDK team, not PRs. Each Sunday close is estimated from issue creation, first response and closure times. Issues leave on the first recorded team response (including a team closure) or on closure without one. The snapshot does not preserve every reopening. The four-way queue breakdown is shown only for the snapshot date.",
+      "This chart counts only issues opened outside the maintainer roster, not PRs. Each Sunday close is estimated from issue creation, first response and closure times. Issues leave on the first recorded maintainer response (including closure by a maintainer) or on closure without one. The snapshot does not preserve every reopening. The four-way queue breakdown is shown only for the snapshot date.",
     ],
     [
       "External PR outcomes",

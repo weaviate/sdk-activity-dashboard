@@ -15,16 +15,14 @@ export const ink = {
   rule: "#d8d7ce",
 } as const;
 
-/** Who opened an item. Team stays calm and neutral; external groups carry visual weight. */
+/** Author groups used in the monthly open-work charts. */
 export const groupColor = {
-  team: "#aebacb",
-  org: "#7666dc",
-  community: "#e2a322",
+  staff: "#6858ba",
+  community: "#ad7812",
 } as const;
 
 export const groupLabel = {
-  team: "SDK team",
-  org: "Other Weaviate staff",
+  staff: "Weaviate staff",
   community: "Community",
 } as const;
 
@@ -58,9 +56,9 @@ export const statusColor = {
 
 export const statusLabel = {
   noFirstReply: "No 1st reply",
-  teamFollowUp: "Team follow-up",
+  teamFollowUp: "Maintainer follow-up",
   waitingOnContributor: "On contributor",
-  teamWip: "Team WIP",
+  teamWip: "Maintainer-authored",
 } as const;
 
 /** Consistent categorical palette for the 5 SDK series on multi-line charts. */

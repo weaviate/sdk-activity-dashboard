@@ -1,4 +1,4 @@
-/** Section 03: External PR outcomes by SDK (12 months) and by quarter opened. */
+/** Section 04: External PR outcomes by SDK (12 months) and by quarter opened. */
 import type { Context } from "../context";
 import { h, legend, section } from "../dom";
 import { prOutcomeSummary, type PrOutcomeSummary } from "../metrics";
@@ -12,10 +12,10 @@ const MIN_DECIDED = 8;
 export function contributions(ctx: Context): HTMLElement {
   const root = section(
     "contributions",
-    "03",
+    "04",
     "External PR quality",
     "How often do we merge external contributions?",
-    "Merge outcomes show what the team accepted, not why a PR was merged or closed.",
+    "External PRs are those opened by someone outside the maintainer roster, including other Weaviate staff. Outcomes show what merged, not why.",
   );
 
   const rows = ctx.sdks.map((sdk, i) => ({

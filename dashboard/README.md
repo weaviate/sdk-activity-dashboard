@@ -31,12 +31,12 @@ npm run build
 ## Sections
 
 1. **State of the repos:** open issues and PRs (including team PRs), opened and closed/merged counts for the last 13 and 4 complete weeks on separate scales shared across SDKs, and a weekly bar chart stacking the issues and PRs still open at each week end.
-2. **Queue & turnaround:**
-   - *All open issues and non-draft PRs by SDK:* current queue by reply status, alongside each SDK's total open count at the last 26 Sunday closes.
+2. **Monthly open work:** separate rows for issues and PRs show 24 months per SDK. Lines compare open items from Weaviate staff and the community. Bars count openings and closures (including merges). The current month ends at the snapshot date. Maintainer-authored PRs count; currently open drafts do not.
+3. **Queue & turnaround:**
+   - *All open issues and non-draft PRs by SDK:* current queue by reply status.
    - *External issues waiting for a first response:* 26 week-end counts split by wait age, with four-week arrivals, first responses, and closures without a response.
-   - *Replies within 7 days:* compares two four-week arrival cohorts after both have had a full response window. Small cohorts show counts.
-3. **Contribution policy:** external PR outcomes (merged, closed, still open) beside the merge rate of decided PRs with a 95% interval. Five side-by-side cards group external PRs by opening quarter on common scales. The cards wrap on smaller screens. A short count chart sits above a 100% stacked outcome chart on the same quarter axis; quarters with no PRs have no percentage bar.
-4. **Backlog health:** SDK Pulse's monthly backlog and flow small multiples.
+   - *Replies within 7 days:* shows answered and eligible arrivals for eight quarters, including the partial current quarter. Only arrivals at least seven days old qualify. Fewer than five eligible arrivals show counts without a percentage. For replies and contributions, external means outside the maintainer roster, not outside Weaviate.
+4. **Contribution policy:** external PR outcomes (merged, closed, still open) beside the merge rate of decided PRs with a 95% interval. Five side-by-side cards group external PRs by opening quarter on common scales. The cards wrap on smaller screens. A short count chart sits above a 100% stacked outcome chart on the same quarter axis; quarters with no PRs have no percentage bar.
 5. **Method:** definitions and thresholds.
 
 ## Tests

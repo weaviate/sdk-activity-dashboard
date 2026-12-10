@@ -1,20 +1,22 @@
-/** Section 02: Recent first-response trends and the current open queue by SDK. */
+/** Section 03: Recent first-response trends and the current open queue by SDK. */
 import * as d3 from "d3";
 import * as Plot from "@observablehq/plot";
-import { onResize, type Context } from "../context";
-import { figure, h, legend, replace, section } from "../dom";
+import type { Context } from "../context";
+import { figure, h, legend, section } from "../dom";
 import {
   ISSUE_WAIT_WEEKS,
   MIN_RATE_N,
   RESPONSE_TARGET_DAYS,
   composition,
   firstReplyTrend,
-  weeklyRepoActivity,
+  responseCohorts,
+  type ResponseCohort,
   type Composition,
 } from "../metrics";
 import {
   fmtDate,
   fmtPct,
+  fmtQuarter,
   ink,
   plotStyle,
   sdkFallbackPalette,
@@ -24,7 +26,6 @@ import {
 } from "../theme";
 
 const queueOrder = ["noFirstReply", "teamFollowUp", "waitingOnContributor", "teamWip"] as const;
-const OPEN_HISTORY_WEEKS = 26;
 const shortDate = d3.utcFormat("%b %-d");
 const ageGroups = [
   { label: `Waiting ≤ ${RESPONSE_TARGET_DAYS} days`, color: statusColor.teamWip },
@@ -36,10 +37,10 @@ type Trend = ReturnType<typeof firstReplyTrend>;
 export function queue(ctx: Context): HTMLElement {
   const root = section(
     "queue",
-    "02",
+    "03",
     "Queue & turnaround",
     "Open work and first replies",
-    "How open issues and non-draft PRs split by waiting state, how total open volume moved over 26 weeks, and how reliably new arrivals receive a first reply within 7 days.",
+    "Who replied last on open items, how long issues have waited, and how often new arrivals get a maintainer response within 7 days.",
   );
 
   const repos = ctx.sdks.map((sdk, i) => {
@@ -50,16 +51,15 @@ export function queue(ctx: Context): HTMLElement {
       color: sdkPalette[sdk.id] ?? sdkFallbackPalette[i % sdkFallbackPalette.length],
       trend: firstReplyTrend(rows, ctx.asOf),
       mix: composition(rows, ctx.asOf),
-      activity: weeklyRepoActivity(rows, ctx.asOf, OPEN_HISTORY_WEEKS),
+      cohorts: responseCohorts(rows, ctx.asOf),
     };
   });
 
   const maxWaiting = Math.max(1, ...repos.flatMap(({ trend }) => trend.weeks.map((w) => w.total)));
 
-  // Row 1: Queue breakdown + 26-week open history (balanced 2-column split)
   const queueBreakdownPanel = figure(
     "All open issues and non-draft PRs by SDK",
-    `As of ${fmtDate(ctx.asOf)} · team and external authors`,
+    `As of ${fmtDate(ctx.asOf)} · all authors`,
     legend(queueOrder.map((key) => ({ label: statusLabel[key], color: statusColor[key], marker: "dot" }))),
     queueBars(repos),
     h(
@@ -69,14 +69,13 @@ export function queue(ctx: Context): HTMLElement {
         "p",
         {},
         h("strong", {}, statusLabel.teamFollowUp),
-        ": someone outside the SDK team replied after the team. ",
+        ": someone outside the maintainer roster replied after a maintainer. ",
         h("strong", {}, statusLabel.waitingOnContributor),
-        ": the SDK team replied last. Both labels ignore bots and describe reply order, not who owns the next step.",
+        ": a maintainer replied last. Both labels ignore bots and describe reply order, not who owns the next step.",
       ),
     ),
   );
 
-  // Row 2: Full-width 5-column aligned waiting strip (eliminates height mismatch & orphan slot)
   const waitingPanelFull = h(
     "figure",
     { class: "panel" },
@@ -86,7 +85,7 @@ export function queue(ctx: Context): HTMLElement {
       h(
         "div",
         {},
-        h("h3", {}, "External issues still waiting for a first team response"),
+        h("h3", {}, "External issues still waiting for a first maintainer response"),
         h("p", { class: "note" }, `At each Sunday close · last ${ISSUE_WAIT_WEEKS} complete weeks · shared y-scale across SDKs`),
       ),
       legend(ageGroups),
@@ -98,174 +97,20 @@ export function queue(ctx: Context): HTMLElement {
     ),
   );
 
-  // Row 3: Full-width 7-day reply scorecard (clean, balanced, zero dead space)
   const ratePanelFull = figure(
     `Did new arrivals get a reply within ${RESPONSE_TARGET_DAYS} days?`,
-    "External issues and PRs in two adjacent four-week windows. Each arrival has had a full week to receive a reply.",
-    rateComparison(repos),
+    `By arrival quarter for issues and PRs opened outside the maintainer roster. Cells show answered / eligible after a full week; rates appear for ${MIN_RATE_N} or more eligible items.`,
+    quarterlyRates(repos),
   );
 
   root.append(
     h("div", { class: "queue-panels" },
-      h("div", { class: "split-2" }, queueBreakdownPanel, openCountHistory(repos)),
+      queueBreakdownPanel,
       waitingPanelFull,
       ratePanelFull,
     ),
   );
   return root;
-}
-
-function openCountHistory(
-  repos: { label: string; color: string; activity: ReturnType<typeof weeklyRepoActivity> }[],
-) {
-  const points = repos.flatMap(({ label, activity }) =>
-    activity.map((w) => ({
-      sdk: label,
-      date: w.weekEnd,
-      total: w.openIssues + w.openPrs,
-      title: `${label} · ${fmtDate(w.weekEnd)}\n${w.openIssues + w.openPrs} open (${w.openIssues} issues + ${w.openPrs} PRs)`,
-    })),
-  );
-
-  const lastPoints = repos
-    .map(({ label, color, activity }) => {
-      const last = activity[activity.length - 1];
-      return {
-        sdk: label,
-        color,
-        date: last.weekEnd,
-        total: last.openIssues + last.openPrs,
-      };
-    })
-    .filter((d) => d.date);
-
-  const maxY = Math.max(10, ...points.map((p) => p.total));
-  const yCeiling = Math.ceil(maxY / 10) * 10;
-
-  const body = h("div", { class: "chart" });
-  onResize(body, (width) => {
-    const height = 248;
-    const marginTop = 10;
-    const marginBottom = 26;
-    const marginLeft = 34;
-    const showEndLabels = width >= 380;
-    const marginRight = showEndLabels ? 104 : 18;
-    const plotHeight = height - marginTop - marginBottom;
-
-    // De-overlap direct end labels in pixel space so Go & C# stay crisp and distinct.
-    const yScale = d3.scaleLinear().domain([0, yCeiling]).range([plotHeight, 0]);
-    const positioned = lastPoints
-      .map((d) => ({ ...d, py: yScale(d.total) }))
-      .sort((a, b) => a.py - b.py);
-    const minGap = 15;
-    for (let i = 1; i < positioned.length; i++) {
-      if (positioned[i].py - positioned[i - 1].py < minGap) {
-        positioned[i].py = positioned[i - 1].py + minGap;
-      }
-    }
-    // Keep within bottom plot bound by nudging upward if needed.
-    for (let i = positioned.length - 1; i >= 0; i--) {
-      if (positioned[i].py > plotHeight - 4) {
-        positioned[i].py = plotHeight - 4;
-      }
-      if (i > 0 && positioned[i].py - positioned[i - 1].py < minGap) {
-        positioned[i - 1].py = positioned[i].py - minGap;
-      }
-    }
-    const endLabels = positioned.map((d) => ({
-      ...d,
-      labelY: yScale.invert(d.py),
-      text: `${d.sdk} · ${d.total}`,
-    }));
-
-    replace(
-      body,
-      Plot.plot({
-        width,
-        height,
-        marginTop,
-        marginRight,
-        marginBottom,
-        marginLeft,
-        style: plotStyle,
-        ariaLabel: "Weekly count of open issues and PRs by SDK",
-        x: {
-          type: "utc",
-          label: null,
-          ticks: width < 440 ? 4 : 6,
-          tickFormat: shortDate,
-          tickSize: 0,
-        },
-        y: {
-          domain: [0, yCeiling],
-          grid: true,
-          label: null,
-          ticks: 5,
-          tickSize: 0,
-        },
-        color: {
-          domain: repos.map((r) => r.label),
-          range: repos.map((r) => r.color),
-        },
-        marks: [
-          Plot.ruleY([0], { stroke: ink.rule }),
-          Plot.lineY(points, {
-            x: "date",
-            y: "total",
-            stroke: "sdk",
-            strokeWidth: 2.25,
-            curve: "monotone-x",
-          }),
-          Plot.dot(points, {
-            x: "date",
-            y: "total",
-            fill: "sdk",
-            stroke: "#ffffff",
-            strokeWidth: 1,
-            r: 2.4,
-          }),
-          Plot.dot(lastPoints, {
-            x: "date",
-            y: "total",
-            fill: "sdk",
-            stroke: "#ffffff",
-            strokeWidth: 1.5,
-            r: 4,
-          }),
-          ...(showEndLabels
-            ? [
-                Plot.text(endLabels, {
-                  x: "date",
-                  y: "labelY",
-                  text: "text",
-                  fill: "sdk",
-                  textAnchor: "start",
-                  dx: 9,
-                  fontSize: 11,
-                  fontWeight: 600,
-                }),
-              ]
-            : []),
-          Plot.tip(
-            points,
-            Plot.pointer({
-              x: "date",
-              y: "total",
-              title: "title",
-            }),
-          ),
-        ],
-      }),
-    );
-  });
-
-  return figure(
-    "Open issues and PRs over time",
-    `At each Sunday close · last ${OPEN_HISTORY_WEEKS} complete weeks · excludes current draft PRs`,
-    legend(repos.map(({ label, color }) => ({ label, color, marker: "line" }))),
-    h("p", { class: "chart-micro-label" }, "Open items"),
-    body,
-  );
 }
 
 function waitingCard(label: string, color: string, trend: Trend, scale: number) {
@@ -341,97 +186,20 @@ function waitingCard(label: string, color: string, trend: Trend, scale: number) 
   );
 }
 
-function rateComparison(repos: { label: string; color: string; trend: Trend }[]) {
+function quarterlyRates(repos: { label: string; cohorts: ResponseCohort[] }[]) {
   if (!repos.length) return h("p", {}, "No repositories");
-
-  const heading = (label: string, c: Trend["latest"]) =>
-    h(
-      "th",
-      { scope: "col" },
-      h("span", { class: "th-main" }, label),
-      h("small", { class: "th-sub" }, `${shortDate(c.from)} – ${shortDate(d3.utcDay.offset(c.until, -1))}`),
-    );
-
-  const cell = (c: Trend["latest"]) => {
-    if (!c.eligible) return h("td", { class: "rate-empty" }, "No eligible items");
-    const fraction = `${c.answered}/${c.eligible}`;
-    if (c.eligible < MIN_RATE_N) {
-      return h(
-        "td",
-        { class: "rate-low-n-cell" },
-        h(
-          "div",
-          { class: "rate-low-n" },
-          h("span", { class: "mono-val" }, fraction),
-          h("span", { class: "low-n-tag" }, "low n"),
-        ),
-      );
-    }
-    const rate = c.answered / c.eligible;
-    const pct = fmtPct(rate);
-    const barColor = rate >= 0.65 ? "#1f8e5b" : rate >= 0.4 ? "#2563a8" : "#df7b24";
-    return h(
-      "td",
-      { class: "rate-cell" },
-      h(
-        "div",
-        { class: "rate-cell-top" },
-        h("strong", { class: "rate-pct" }, pct),
-        h("span", { class: "rate-frac" }, fraction),
-      ),
-      h("div", { class: "reply-rate-track" }, h("i", { style: `width:${pct};background:${barColor}` })),
-    );
+  const cell = ({ responded, eligible }: ResponseCohort) => {
+    if (!eligible) return h("td", { class: "rate-empty", "aria-label": "No eligible items", title: "No eligible items" }, "–");
+    return h("td", {}, `${responded}/${eligible}`,
+      eligible >= MIN_RATE_N ? h("small", { class: "quarter-rate" }, fmtPct(responded / eligible)) : null);
   };
-
-  const shiftCell = (prev: Trend["previous"], latest: Trend["latest"]) => {
-    if (prev.eligible < MIN_RATE_N || latest.eligible < MIN_RATE_N) {
-      return h("td", { class: "rate-shift" }, h("span", { class: "delta-pill is-neutral" }, "—"));
-    }
-    const diffPts = Math.round(((latest.answered / latest.eligible) - (prev.answered / prev.eligible)) * 100);
-    const cls = diffPts > 0 ? "is-good" : diffPts < 0 ? "is-alert" : "is-neutral";
-    const text = diffPts === 0 ? "0 pts" : `${diffPts > 0 ? "+" : "−"}${Math.abs(diffPts)} pts`;
-    return h("td", { class: "rate-shift" }, h("span", { class: `delta-pill ${cls}` }, text));
-  };
-
-  return h(
-    "div",
-    { class: "table-wrap" },
-    h(
-      "table",
-      { class: "reply-rates" },
-      h(
-        "thead",
-        {},
-        h(
-          "tr",
-          {},
-          h("th", { scope: "col" }, "SDK"),
-          heading("Previous window", repos[0].trend.previous),
-          heading("Latest window", repos[0].trend.latest),
-          h("th", { scope: "col", class: "th-right" }, "4-wk shift"),
-        ),
-      ),
-      h(
-        "tbody",
-        {},
-        ...repos.map(({ label, color, trend }) =>
-          h(
-            "tr",
-            {},
-            h(
-              "th",
-              { scope: "row", class: "sdk-row-th" },
-              h("span", { class: "sdk-dot", style: `--c:${color}`, "aria-hidden": "true" }),
-              label,
-            ),
-            cell(trend.previous),
-            cell(trend.latest),
-            shiftCell(trend.previous, trend.latest),
-          ),
-        ),
-      ),
-    ),
-  );
+  return h("div", { class: "table-wrap" },
+    h("table", { class: "reply-rates", "aria-label": "First maintainer response within 7 days by arrival quarter" },
+      h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "SDK"), ...repos[0].cohorts.map((c) =>
+        h("th", { scope: "col" }, fmtQuarter(c.quarter), c.partial ? h("small", { class: "th-sub" }, "Partial") : null)))),
+      h("tbody", {}, ...repos.map(({ label, cohorts }) =>
+        h("tr", {}, h("th", { scope: "row", class: "sdk-row-th" }, label), ...cohorts.map(cell)))),
+    ));
 }
 
 function queueBars(rows: { label: string; mix: Composition }[]): HTMLElement {

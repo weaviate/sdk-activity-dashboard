@@ -36,9 +36,9 @@ function main(): void {
 
   app.replaceChildren(
     overview(ctx),
+    backlog(ctx),
     queue(ctx),
     contributions(ctx),
-    backlog(ctx),
     method(ctx),
   );
 
@@ -85,7 +85,7 @@ function renderHeroSummary(ctx: Context): void {
     },
     {
       label: "13-wk net flow",
-      value: `${net13 > 0 ? "+" : net13 < 0 ? "−" : ""}${fmtInt(Math.abs(net13))}`,
+      value: net13 === 0 ? "0" : d3.format("+,d")(net13),
       sub: `${fmtInt(opened13)} opened · ${fmtInt(closed13)} closed`,
       tone: net13 <= 0 ? "good" : "warn",
     },
