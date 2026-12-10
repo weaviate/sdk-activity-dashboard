@@ -1,0 +1,41 @@
+# SDK Pulse (hybrid)
+
+A draft that combines SDK Pulse's overview and backlog charts with the queue, turnaround, and contribution-policy views from Signal Deck. It drops the item-level triage queue: every chart reports aggregates per SDK. [`../../docs/dashboard-goals.md`](../../docs/dashboard-goals.md) defines the goals and boundaries.
+
+## View it
+
+```bash
+npm install
+npm run build      # writes dist/index.html
+open dist/index.html
+```
+
+`dist/index.html` is a single self-contained file that opens from disk.
+
+## Refresh the data
+
+The pipeline is SDK Pulse's, with one added field (`participation[].firstTimePrs`). It needs [uv](https://docs.astral.sh/uv/) and a GitHub token.
+
+```bash
+uv run pipeline/fetch.py   # GitHub GraphQL -> data/raw/*.json (git-ignored; contains logins)
+uv run pipeline/build.py   # raw + ../../data/staff.json -> data/snapshot.json (login-free)
+npm run build
+```
+
+## Sections
+
+1. **At a glance:** one card per SDK with backlog size and trend verdict, the count of items with no first reply and how many of those are past 7 days, the longest current wait, and the 7-day response rate.
+2. **Queue & turnaround:**
+   - *Team WIP vs waiting contributors:* open items per SDK on one scale, split into no 1st reply, team follow-up, on contributor, and team WIP.
+   - *First reply to outsiders:* answered items on a log time axis with median and interquartile box, beside the count still open with no reply (the right-censored tail).
+   - *Answered within 7 days, by quarter:* Wilson 95% intervals; small quarters show counts.
+3. **Contribution policy:** external PR outcomes (merged, closed, still open) beside the merge rate of decided PRs with a 95% interval, and a per-SDK card with breadth counts and a named review posture.
+4. **Backlog health:** SDK Pulse's monthly backlog and flow small multiples.
+5. **Method:** definitions and thresholds.
+
+## Tests
+
+```bash
+uv run pytest      # attribution, waiting status, first-time PR counts, login-free snapshot
+npm test           # trend calls, response cohorts, intervals, posture thresholds
+```

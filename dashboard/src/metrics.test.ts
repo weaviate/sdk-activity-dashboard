@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { diagnose, monthlyFlow, posture, prepare, responseCohorts, wilson, type PrOutcomeSummary } from "./metrics";
+import type { Item } from "./types";
+
+const asOf = new Date("2026-12-10T12:00:00Z");
+
+function issue(created: string, closed: string | null, extra: Partial<Item> = {}): Item {
+  return {
+    sdk: "x",
+    kind: "issue",
+    number: 1,
+    group: "community",
+    created,
+    start: created,
+    closed,
+    state: closed ? "closed" : "open",
+    firstResponse: null,
+    ...(closed ? {} : { status: "unanswered" }),
+    ...extra,
+  };
+}
+
+describe("monthlyFlow", () => {
+  it("marks the current month partial and measures its backlog at asOf", () => {
+    const rows = prepare([issue("2026-12-02T00:00Z", null), issue("2026-11-02T00:00Z", "2026-12-05T00:00Z")]);
+    const flow = monthlyFlow(rows, asOf, 2);
+    expect(flow.map((m) => m.partial)).toEqual([false, true]);
+    expect(flow[0]).toMatchObject({ opened: 1, closed: 0, backlog: 1 });
+    expect(flow[1]).toMatchObject({ opened: 1, closed: 1, backlog: 1 });
+  });
+
+  it("excludes team PRs from the backlog", () => {
+    const pr = issue("2026-11-02T00:00Z", null, { kind: "pr", group: "team", status: "team-wip" });
+    expect(monthlyFlow(prepare([pr]), asOf, 1)[0].backlog).toBe(0);
+  });
+});
+
+describe("diagnose", () => {
+  it("refuses to call a trend on a handful of events", () => {
+    const rows = prepare([issue("2026-08-01T00:00Z", null), issue("2026-09-01T00:00Z", null)]);
+    expect(diagnose(monthlyFlow(rows, asOf)).trend).toBe("low-volume");
+  });
+
+  it("calls sustained growth structural and attributes it to rising arrivals", () => {
+    const items: Item[] = [];
+    // Baseline year: one in, one out each month.
+    for (let m = 0; m < 12; m++) {
+      const month = String(m + 1).padStart(2, "0");
+      items.push(issue(`2025-${month}-03T00:00Z`, `2025-${month}-20T00:00Z`));
+    }
+    // Recent six months: five in, one out each month.
+    for (let m = 6; m < 12; m++) {
+      const month = String(m).padStart(2, "0");
+      for (let k = 0; k < 5; k++) items.push(issue(`2026-${month}-0${k + 1}T00:00Z`, k === 0 ? `2026-${month}-25T00:00Z` : null));
+    }
+    const d = diagnose(monthlyFlow(prepare(items), asOf));
+    expect(d.trend).toBe("growing");
+    expect(d.sustained).toBe(true);
+    expect(d.arrivals.shift).toBe("up");
+    expect(d.completions.shift).toBe("flat");
+    expect(d.summary).toContain("structural");
+  });
+});
+
+describe("responseCohorts", () => {
+  it("skips items still inside the response window and items withdrawn before it", () => {
+    const rows = prepare([
+      issue("2026-12-08T00:00Z", null), // too young to judge
+      issue("2026-10-01T00:00Z", "2026-10-02T00:00Z"), // withdrawn without needing a reply
+      issue("2026-10-01T00:00Z", null, { firstResponse: "2026-10-03T00:00Z" }),
+      issue("2026-10-05T00:00Z", null, { firstResponse: "2026-11-30T00:00Z" }),
+    ]);
+    const q4 = responseCohorts(rows, asOf, 1)[0];
+    expect(q4).toMatchObject({ eligible: 2, responded: 1, partial: true });
+  });
+});
+
+describe("posture", () => {
+  const summary = (merged: number, closed: number, open: number): PrOutcomeSummary => ({
+    total: merged + closed + open,
+    merged,
+    closed,
+    open,
+    mergeRate: wilson(merged, merged + closed),
+    medianMergeDays: null,
+    teamMedianMergeDays: null,
+  });
+
+  it("does not call a small SDK often-declined on a few closures", () => {
+    expect(posture(summary(1, 5, 0))).toBe("low-volume");
+    expect(posture(summary(3, 6, 0))).toBe("healthy");
+  });
+
+  it("calls review capacity the constraint before judging merge rate", () => {
+    expect(posture(summary(2, 10, 6))).toBe("review-constrained");
+    expect(posture(summary(2, 18, 2))).toBe("often-declined");
+  });
+});
+
+describe("wilson", () => {
+  it("keeps the interval wide for tiny samples", () => {
+    const i = wilson(2, 2)!;
+    expect(i.rate).toBe(1);
+    expect(i.low).toBeLessThan(0.4);
+    expect(i.high).toBe(1);
+  });
+});
