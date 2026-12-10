@@ -5,8 +5,7 @@ import { MIN_RATE_N, MIN_TREND_EVENTS, RESPONSE_TARGET_DAYS } from "../metrics";
 import { fmtInt } from "../theme";
 
 export function method(ctx: Context): HTMLElement {
-  const root = section("method", "Method", "How to read these numbers", "");
-  root.querySelector(".lede")?.remove();
+  const root = section("method", "Method", "How to read these numbers");
   const bots = ctx.sdks.reduce((sum, s) => sum + s.botItemsExcluded, 0);
   const defs: [string, string][] = [
     [

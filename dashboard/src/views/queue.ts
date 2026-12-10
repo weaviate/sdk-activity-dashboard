@@ -30,10 +30,7 @@ export function queue(ctx: Context): HTMLElement {
   const root = section(
     "queue",
     "Queue & turnaround",
-    "Who is the open queue waiting on, and how fast do outsiders hear back?",
-    "Left: every open, non-draft item, split by whose move it is. Right: time to the first SDK-team reply for issues and PRs " +
-      `from outside the team that became ready in the last ${TURNAROUND_DAYS} days, with the still-unanswered tail shown separately ` +
-      "so a fast median cannot hide neglect.",
+    "Open work and first replies",
   );
 
   const mixes = ctx.sdks.map((sdk) => ({ label: sdk.label, mix: composition(ctx.rowsBySdk.get(sdk.id) ?? [], ctx.asOf) }));
@@ -52,15 +49,14 @@ export function queue(ctx: Context): HTMLElement {
       "div",
       { class: "split split-queue" },
       figure(
-        "Team WIP vs waiting contributors",
-        "Open now, any age. Bars share one scale, so length compares queue size across SDKs.",
+        "Open queue by SDK",
+        "Excludes draft PRs.",
         legend(QUEUE_ORDER.map((key) => ({ label: statusLabel[key], color: statusColor[key] }))),
         queueBars(mixes),
       ),
       figure(
-        `First reply to outsiders, last ${TURNAROUND_DAYS} days`,
-        "Dots are answered items; the box spans the middle half and the bar marks the median. " +
-          "The right column counts items still open with no team reply.",
+        `First team reply to external items, last ${TURNAROUND_DAYS} days`,
+        "Box: middle 50% of reply times. Line: median.",
         legend([
           { label: `Within ${RESPONSE_TARGET_DAYS} days`, color: "var(--c-good)", marker: "dot" },
           { label: "Within 30 days", color: "var(--c-followup)", marker: "dot" },
@@ -70,9 +66,8 @@ export function queue(ctx: Context): HTMLElement {
       ),
     ),
     figure(
-      `Answered within ${RESPONSE_TARGET_DAYS} days, by quarter`,
-      "Share of outside issues and PRs answered in time, by quarter opened. Whiskers are 95% intervals; quarters with fewer than " +
-        `${MIN_RATE_N} items show raw counts. The current quarter (hollow) leaves out items younger than a week.`,
+      `External items answered within ${RESPONSE_TARGET_DAYS} days, by quarter opened`,
+      `Whiskers: 95% intervals. Counts shown for n < ${MIN_RATE_N}.`,
       legend([
         { label: `Rate (n ≥ ${MIN_RATE_N})`, color: ink.text, marker: "dot" },
         { label: "In progress", color: ink.text, marker: "hollow" },
@@ -130,8 +125,7 @@ function queueBars(rows: { label: string; mix: Composition }[]): HTMLElement {
           "p",
           { class: "hbar-note" },
           h("b", { class: mix.noFirstReplyOverTarget ? "alert" : "" }, `${mix.noFirstReplyOverTarget} of ${mix.noFirstReply}`),
-          ` with no first reply have waited over ${RESPONSE_TARGET_DAYS} days`,
-          mix.drafts ? ` · ${mix.drafts} draft${mix.drafts === 1 ? "" : "s"} excluded` : "",
+          ` awaiting a first reply > ${RESPONSE_TARGET_DAYS} days`,
         ),
       );
     }),

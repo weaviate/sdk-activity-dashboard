@@ -47,8 +47,8 @@ export function legend(entries: { label: string; color: string; marker?: "dot" |
   );
 }
 
-/** Section scaffold: question-style title, a one-line answer slot, and a body. */
-export function section(id: string, eyebrow: string, title: string, lede: string): HTMLElement {
+/** Section heading with an optional introductory line. */
+export function section(id: string, eyebrow: string, title: string, lede?: string): HTMLElement {
   return h(
     "section",
     { id, class: "section reveal" },
@@ -57,7 +57,7 @@ export function section(id: string, eyebrow: string, title: string, lede: string
       { class: "section-head" },
       h("p", { class: "eyebrow" }, eyebrow),
       h("h2", {}, title),
-      h("p", { class: "lede" }, lede),
+      lede ? h("p", { class: "lede" }, lede) : null,
     ),
   );
 }

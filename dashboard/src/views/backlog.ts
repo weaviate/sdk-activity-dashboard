@@ -20,9 +20,8 @@ export function backlog(ctx: Context): HTMLElement {
   const root = section(
     "backlog",
     "Backlog health",
-    "Who is falling behind, and why?",
-    "Top: open backlog at each month end, split by who opened it. Bottom: items opened (above the line) and closed (below) each month. " +
-      "When the teal bars keep out-reaching the green ones, the backlog grows. Each SDK has its own scale.",
+    "Monthly backlog, arrivals and closures",
+    "Each SDK uses its own scale.",
   );
   const keys = h(
     "div",

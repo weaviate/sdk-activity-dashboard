@@ -17,11 +17,13 @@ import {
 } from "../metrics";
 import { fmtDays, fmtPct, ink, statusColor } from "../theme";
 
+const languageLogos = import.meta.glob<string>("../assets/languages/*.svg", { eager: true, import: "default" });
+
 const trendLabel: Record<Diagnosis["trend"], string> = {
   growing: "Backlog growing",
   shrinking: "Backlog shrinking",
   steady: "Backlog steady",
-  "low-volume": "Too little activity to call",
+  "low-volume": "Low activity · no trend",
 };
 
 export function overview(ctx: Context): HTMLElement {
@@ -36,14 +38,7 @@ export function overview(ctx: Context): HTMLElement {
       "header",
       { class: "section-head" },
       h("p", { class: "eyebrow" }, "At a glance"),
-      h("h2", {}, "Which SDKs need attention?"),
-      h(
-        "p",
-        { class: "lede" },
-        "Backlog counts issues from anyone plus pull requests from outside the SDK team. ",
-        "Trends compare the last six complete months with the twelve before; the current month is never used to call a trend. ",
-        "“No 1st reply” counts open issues and PRs from outside the team that no SDK team member has answered yet.",
-      ),
+      h("h2", {}, "State of the repos"),
     ),
     grid,
   );
@@ -63,6 +58,7 @@ function card(ctx: Context, sdkId: string): HTMLElement {
   const eligible = cohorts.reduce((s, c) => s + c.eligible, 0);
   const responded = cohorts.reduce((s, c) => s + c.responded, 0);
   const responseText = rateText(responded, eligible);
+  const logo = languageLogos[`../assets/languages/${sdk.id}.svg`];
 
   const spark = Plot.plot({
     width: 220,
@@ -105,8 +101,10 @@ function card(ctx: Context, sdkId: string): HTMLElement {
     h(
       "header",
       {},
-      h("h3", {}, sdk.label),
-      h("a", { class: "repo", href: `https://github.com/${sdk.repo}`, target: "_blank", rel: "noopener" }, sdk.repo.split("/")[1]),
+      h("h3", {}, h("a", { class: "repo", href: `https://github.com/${sdk.repo}`, target: "_blank", rel: "noopener" },
+        logo ? h("img", { src: logo, alt: sdk.label, class: "language-logo" }) : sdk.label,
+        sdk.repo.split("/")[1],
+      )),
     ),
     h(
       "div",
@@ -114,14 +112,14 @@ function card(ctx: Context, sdkId: string): HTMLElement {
       h("div", {}, h("p", { class: "big" }, diagnosis.backlogNow), h("p", { class: "label" }, "open in backlog")),
       h("div", { class: "spark" }, sparkDefs(), spark, h("p", { class: "label" }, "last 18 months")),
     ),
-    h("p", { class: "verdict" }, h("strong", {}, trendLabel[diagnosis.trend]), " · ", diagnosis.summary),
+    h("span", { class: "badge trend-badge", title: diagnosis.summary }, trendLabel[diagnosis.trend]),
     h(
-      "dl",
+      "ul",
       { class: "kpis" },
-      kpi(String(mix.noFirstReply), "no 1st reply from the team", mix.noFirstReply > 0 ? "alert" : ""),
-      kpi(String(mix.noFirstReplyOverTarget), `of those, over ${RESPONSE_TARGET_DAYS} days`, mix.noFirstReplyOverTarget > 0 ? "alert" : ""),
-      kpi(oldest ? fmtDays(oldest.waitDays) : "—", "longest current wait"),
-      kpi(responseText, `external items answered within ${RESPONSE_TARGET_DAYS} days (last 2 quarters, n=${eligible})`),
+      kpi(String(mix.noFirstReply), "without a first team reply"),
+      kpi(String(mix.noFirstReplyOverTarget), `of those waiting > ${RESPONSE_TARGET_DAYS} days`),
+      kpi(oldest ? fmtDays(oldest.waitDays) : "—", "longest wait for team"),
+      kpi(responseText, `answered in ${RESPONSE_TARGET_DAYS} days`, `External items, last 2 complete quarters (n=${eligible})`),
     ),
     total
       ? h(
@@ -130,14 +128,8 @@ function card(ctx: Context, sdkId: string): HTMLElement {
           bar,
           h(
             "p",
-            { class: "label" },
-            `Of ${total} open, non-draft items: `,
-            h("b", { style: `color:${statusColor.noFirstReply}` }, `${mix.waitingOnTeam} wait on team`),
-            ", ",
-            h("b", { style: `color:${statusColor.waitingOnContributor}` }, `${mix.waitingOnContributor} on contributor`),
-            ", ",
-            h("b", { style: `color:${statusColor.teamWip}` }, `${mix.teamWip} team WIP`),
-            mix.drafts ? ` (${mix.drafts} drafts excluded)` : "",
+            { class: "label", title: "Open issues and PRs, excluding drafts" },
+            `${total} open · ${mix.waitingOnTeam} wait on team · ${mix.waitingOnContributor} on contributor · ${mix.teamWip} team WIP`,
           ),
         )
       : null,
@@ -151,8 +143,8 @@ function rateText(responded: number, eligible: number): string {
   return fmtPct(responded / eligible);
 }
 
-function kpi(value: string, label: string, tone = ""): HTMLElement {
-  return h("div", { class: `kpi ${tone}` }, h("dt", {}, value), h("dd", {}, label));
+function kpi(value: string, label: string, title?: string): HTMLElement {
+  return h("li", { class: "kpi", title }, h("strong", {}, value), " ", label);
 }
 
 /** Gradient used by the sparkline area; brand gradient #3AB54A → #0069B4, faded. Stops follow the theme. */

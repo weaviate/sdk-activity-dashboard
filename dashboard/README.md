@@ -1,16 +1,22 @@
 # SDK Pulse (hybrid)
 
-A draft that combines SDK Pulse's overview and backlog charts with the queue, turnaround, and contribution-policy views from Signal Deck. It drops the item-level triage queue: every chart reports aggregates per SDK. [`../../docs/dashboard-goals.md`](../../docs/dashboard-goals.md) defines the goals and boundaries.
+A draft that combines SDK Pulse's overview and backlog charts with the queue, turnaround, and contribution-policy views from Signal Deck. It drops the item-level triage queue: every chart reports aggregates per SDK. [`../docs/dashboard-goals.md`](../docs/dashboard-goals.md) defines the goals and boundaries.
 
 ## View it
 
+From `dashboard/`:
+
 ```bash
-npm install
+npm ci
 npm run build      # writes dist/index.html
 open dist/index.html
 ```
 
 `dist/index.html` is a single self-contained file that opens from disk.
+
+## Publish to GitHub Pages
+
+In **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**. When a push to `main` changes `dashboard/` or the [Pages workflow](../.github/workflows/pages.yml), the workflow builds from the committed snapshot and publishes `dashboard/dist/` as the site root. There is no need to commit `dist/index.html` or copy it to `docs/`.
 
 ## Refresh the data
 
