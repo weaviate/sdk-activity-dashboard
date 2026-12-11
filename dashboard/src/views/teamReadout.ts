@@ -50,7 +50,21 @@ function teamNote(note: Note, index: number, signature: HTMLElement): HTMLElemen
         ? h("p", { class: "team-note-figure" }, h("strong", {}, note.figure), h("span", {}, note.figureLabel))
         : null,
     ),
-    h("div", { class: "team-note-body" }, ...note.paragraphs.map((p) => h("p", {}, p)), signature,
+    h("div", { class: "team-note-body" },
+      ...note.paragraphs.map((p) => h("p", {}, p)),
+      ...("sections" in note && note.sections
+        ? note.sections.map((section) =>
+            h("div", { class: "team-note-section" },
+              h("h3", {}, section.heading),
+              h("ul", {},
+                ...section.items.map((item) =>
+                  h("li", {}, h("strong", {}, `${item.label}: `), item.text),
+                ),
+              ),
+            ),
+          )
+        : []),
+      signature,
       h("nav", { class: "team-note-nav", "aria-label": `Navigation for note ${index + 1} of ${count}` },
         index > 0 && h("a", { href: `#${noteId(index - 1)}` }, "← Previous note"),
         h("span", {}, `${index + 1} of ${count}`),

@@ -56,7 +56,39 @@ export const teamReadout = {
       claim: "We are rethinking how to channel maintainer and community effort without sacrificing quality or respect.",
       paragraphs: [
         "These are challenging times for open-source projects and their communities alike. AI coding tools have massively empowered contributors, and as maintainers we need a better way to direct both our effort and the community's so we remain respectful of every contribution while keeping these SDKs well managed and high quality.",
-        "We are working through updates to our contribution policy and guidelines and will share more here shortly.",
+        "Proposed Q1 trial (for team review):",
+      ],
+      sections: [
+        {
+          heading: "1. Encourage issues, gate PRs (through Q1)",
+          items: [
+            {
+              label: "Issues",
+              text: "Ask contributors to open an issue first (bugs with repro, features, API changes, speculative fixes). We triage within 7 days as community contribution welcome, maintainer-owned, or needs-info.",
+            },
+            {
+              label: "PRs",
+              text: "Accepted only for community contribution welcome issues (with preference to the OP), minimal failing test PRs, or trivial docs/typo fixes.",
+            },
+            {
+              label: "Enforcement",
+              text: "Close non-matching PRs with a saved reply pointing to issue creation (manual first, automate later). For PRs linked to an unlabelled issue, comment and assess if it is the author's first PR during the trial; otherwise close.",
+            },
+          ],
+        },
+        {
+          heading: "2. Add AGENTS.md across all 5 SDKs",
+          items: [
+            {
+              label: "Stop rule",
+              text: "Lead with the rule above (mirrored or linked from CONTRIBUTING.md and the PR template) so external agents open issues instead of unsolicited PRs.",
+            },
+            {
+              label: "Boundaries & setup",
+              text: "List maintainer-owned core subsystems (baseline: batching, gRPC, OIDC, connection lifecycle; each SDK owner confirms additions), required bug-report fields, and exact test/lint commands.",
+            },
+          ],
+        },
       ],
     },
   ],

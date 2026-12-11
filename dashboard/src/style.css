@@ -376,6 +376,15 @@ h4 {
 
 .team-note-body { font-size: 13.5px; line-height: 1.55; }
 .team-note-body p { margin: 0 0 8px; max-width: 70ch; }
+.team-note-section { margin: 10px 0 0; max-width: 70ch; }
+.team-note-section h3 {
+  margin: 0 0 4px;
+  font: 700 13.5px/1.4 var(--sans);
+  color: var(--note-strong);
+}
+.team-note-section ul { margin: 0 0 8px; padding-left: 18px; }
+.team-note-section li { margin: 0 0 5px; }
+.team-note-section li strong { color: var(--note-strong); }
 .team-note-sign {
   display: flex;
   align-items: center;
