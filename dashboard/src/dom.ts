@@ -61,7 +61,7 @@ export function legend(entries: LegendEntry[], prefix?: string): HTMLElement {
   );
 }
 
-/** Editorial section header with index numeral, eyebrow, title, optional lede and right-hand slot. */
+/** Editorial section header with index numeral, eyebrow, title, optional lede and legend below it. */
 export function section(
   id: string,
   index: string,

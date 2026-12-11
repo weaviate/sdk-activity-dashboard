@@ -56,7 +56,9 @@ function card(sdk: Sdk, s: Summary, scales: { last13: number; last4: number }, o
   const logo = languageLogos[`../assets/languages/${sdk.id}.svg`];
   const openTotal = s.openIssues + s.openPrs;
   const net4 = s.last4.opened - s.last4.closed;
-  const netClass = net4 < 0 ? "is-good" : net4 > 0 ? "is-warn" : "is-neutral";
+  let netClass = "is-neutral";
+  if (net4 < 0) netClass = "is-good";
+  if (net4 > 0) netClass = "is-warn";
   const netText = net4 === 0 ? "0 net · 4 wk" : `${net4 > 0 ? "+" : "−"}${Math.abs(net4)} net · 4 wk`;
 
   return h(
@@ -153,14 +155,14 @@ function flowTable(s: Summary, scales: { last13: number; last4: number }) {
         {},
         h("th", { scope: "row" }, "Opened"),
         bar(s.last13.opened, scales.last13, flowColor.opened),
-        bar(s.last4.opened, scales.last4, "#147e83"),
+        bar(s.last4.opened, scales.last4, flowColor.opened4wk),
       ),
       h(
         "tr",
         {},
         h("th", { scope: "row" }, "Closed/merged"),
         bar(s.last13.closed, scales.last13, flowColor.closed),
-        bar(s.last4.closed, scales.last4, "#7961b0"),
+        bar(s.last4.closed, scales.last4, flowColor.closed4wk),
       ),
     ),
   );

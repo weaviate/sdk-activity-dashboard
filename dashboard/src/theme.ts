@@ -26,15 +26,18 @@ export const groupLabel = {
   community: "Community",
 } as const;
 
-/** Monthly flow: arrivals above zero, closures below. */
+/** Openings and closures share hues across time windows; the four-week bars use lighter tints. */
 export const flowColor = {
   opened: "#2563a8",
-  closed: "#ce6d28",
+  closed: "#a8511c",
+  opened4wk: "#6792bd",
+  closed4wk: "#cb804c",
   partial: "#cfd5df",
 } as const;
 
 /** External PR outcomes. */
 export const outcomeColor = {
+  decided: "#53657a",
   merged: "#1f8e5b",
   closed: "#d64545",
   open: "#aeb9ca",

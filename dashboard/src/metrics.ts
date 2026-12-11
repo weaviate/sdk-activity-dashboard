@@ -447,7 +447,7 @@ export function externalPrFates(rows: Row[], asOf: Date, months = 24): PrFate[] 
     }));
 }
 
-/** Current outcomes by UTC quarter opened, including empty quarters and the quarter in progress. */
+/** Outcomes by UTC quarter opened; mergeRate is null until at least one PR is decided. */
 export function quarterlyPrOutcomes(rows: Row[], asOf: Date) {
   const quarter = d3.utcMonth.every(3)!;
   const current = quarter.floor(asOf);
@@ -462,7 +462,10 @@ export function quarterlyPrOutcomes(rows: Row[], asOf: Date) {
       cohort.total++;
     }
   }
-  return cohorts;
+  return cohorts.map((c) => {
+    const decided = c.merged + c.closed;
+    return { ...c, decided, mergeRate: decided ? c.merged / decided : null };
+  });
 }
 
 export interface PrOutcomeSummary {

@@ -150,15 +150,18 @@ describe("quarterlyPrOutcomes", () => {
     const rows = prepare([
       issue("2025-01-01T00:00Z", "2026-02-02T00:00Z", { kind: "pr", state: "merged" }),
       issue("2025-03-31T23:59Z", null, { kind: "pr" }),
+      issue("2025-01-03T00:00Z", "2025-06-01T00:00Z", { kind: "pr" }),
       issue("2025-04-01T00:00Z", "2025-04-02T00:00Z", { kind: "pr" }),
+      issue("2025-07-01T00:00Z", null, { kind: "pr" }),
       issue("2025-01-01T00:00Z", null, { kind: "pr", group: "team" }),
       issue("2025-01-01T00:00Z", null),
     ]);
     const quarters = quarterlyPrOutcomes(rows, asOf);
     expect(quarters).toHaveLength(8);
-    expect(quarters[0]).toEqual({ start: new Date("2025-01-01T00:00Z"), merged: 1, closed: 0, open: 1, total: 2 });
-    expect(quarters[1]).toMatchObject({ merged: 0, closed: 1, open: 0, total: 1 });
-    expect(quarters[7]).toMatchObject({ start: new Date("2026-10-01T00:00Z"), total: 0 });
+    expect(quarters[0]).toEqual({ start: new Date("2025-01-01T00:00Z"), merged: 1, closed: 1, open: 1, total: 3, decided: 2, mergeRate: 0.5 });
+    expect(quarters[1]).toMatchObject({ merged: 0, closed: 1, open: 0, total: 1, decided: 1, mergeRate: 0 });
+    expect(quarters[2]).toMatchObject({ total: 1, open: 1, decided: 0, mergeRate: null });
+    expect(quarters[7]).toMatchObject({ start: new Date("2026-10-01T00:00Z"), total: 0, mergeRate: null });
   });
 });
 

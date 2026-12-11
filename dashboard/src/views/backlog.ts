@@ -53,7 +53,7 @@ function monthlyCard(sdk: string, kind: Kind, activity: Activity) {
       { month: m.month, count: -m.closed, color: m.partial ? flowColor.partial : flowColor.closed, title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}: ${m.closed} ${closedLabel}` },
     ]);
     replace(chart,
-      h("p", { class: "chart-micro-label" }, "Open by author"),
+      h("p", { class: "chart-micro-label" }, "Community or internal"),
       Plot.plot({
         ...shared, height: 120, marginBottom: 6,
         ariaLabel: `${sdk}: open ${kind === "issue" ? "issues" : "PRs"} by author`,

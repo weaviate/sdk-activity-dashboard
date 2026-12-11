@@ -37,8 +37,8 @@ function main(): void {
   app.replaceChildren(
     overview(ctx),
     backlog(ctx),
-    queue(ctx),
     contributions(ctx),
+    queue(ctx),
     method(ctx),
   );
 

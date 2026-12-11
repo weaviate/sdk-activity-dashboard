@@ -48,7 +48,7 @@ export function method(ctx: Context): HTMLElement {
     ],
     [
       "External PR outcomes",
-      "The 12-month merge rate uses decided PRs only (merged or closed without merging), with a Wilson 95% interval. The quarterly chart instead shows outcomes as a share of all external PRs opened that quarter, including those still open.",
+      "Both merge rates divide merged PRs by decided PRs (merged or closed unmerged). The 12-month chart includes a Wilson 95% interval. The quarterly charts group PRs by when they opened. Still-open PRs count toward volume but not the rate, so newer cohorts can change as decisions arrive.",
     ],
     [
       "Privacy",

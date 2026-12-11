@@ -1,4 +1,4 @@
-/** Section 03: Recent first-response trends and the current open queue by SDK. */
+/** Section 04: Recent first-response trends and the current open queue by SDK. */
 import * as d3 from "d3";
 import * as Plot from "@observablehq/plot";
 import type { Context } from "../context";
@@ -37,7 +37,7 @@ type Trend = ReturnType<typeof firstReplyTrend>;
 export function queue(ctx: Context): HTMLElement {
   const root = section(
     "queue",
-    "03",
+    "04",
     "Queue & turnaround",
     "Open work and first replies",
     "Who replied last on open items, how long issues have waited, and how often new arrivals get a maintainer response within 7 days.",

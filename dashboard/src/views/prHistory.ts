@@ -6,7 +6,6 @@ import { h, legend, replace } from "../dom";
 import { quarterlyPrOutcomes } from "../metrics";
 import { fmtDate, fmtPct, fmtQuarter, ink, outcomeColor, outcomeLabel, plotStyle, sdkFallbackPalette, sdkPalette } from "../theme";
 
-const outcomes = ["merged", "closed", "open"] as const;
 type Cohort = ReturnType<typeof quarterlyPrOutcomes>[number];
 
 export function prHistory(ctx: Context): HTMLElement {
@@ -52,10 +51,14 @@ export function prHistory(ctx: Context): HTMLElement {
         h(
           "p",
           { class: "note" },
-          `Outcomes as of ${fmtDate(ctx.asOf)}. ${fmtQuarter(ctx.asOf)} is in progress; newer PRs have had less time to merge or close.`,
+          `Bars split arrivals into decided (merged or closed unmerged) and still open as of ${fmtDate(ctx.asOf)}. Points show merged / decided; no point means no decisions. ${fmtQuarter(ctx.asOf)} is in progress.`,
         ),
       ),
-      legend(outcomes.map((o) => ({ label: outcomeLabel[o], color: outcomeColor[o], marker: "dot" }))),
+      legend([
+        { label: "Decided", color: outcomeColor.decided },
+        { label: outcomeLabel.open, color: outcomeColor.open },
+        { label: "Merge rate of decided", color: outcomeColor.merged, marker: "dot" },
+      ]),
     ),
     cards,
   );
@@ -71,28 +74,25 @@ function chartPair(cohorts: Cohort[], width: number, maxCount: number) {
     x: { type: "band" as const, domain, padding: 0.22, label: null, tickSize: 0 },
   };
   const x = (c: Cohort) => fmtQuarter(c.start);
+  const countTitle = (c: Cohort) => `${x(c)}: ${c.decided} decided (${c.merged} merged, ${c.closed} closed unmerged), ${c.open} still open`;
 
   const volume = Plot.plot({
     ...shared,
-    height: 60,
+    height: 78,
     marginTop: 16,
     marginBottom: 4,
-    ariaLabel: "Total external PRs opened per quarter",
+    ariaLabel: "Decided and still-open external PRs by opening quarter",
     x: { ...shared.x, axis: null },
     y: { domain: [0, maxCount], axis: null },
     marks: [
-      Plot.barY(cohorts, {
-        x,
-        y: "total",
-        fill: "#cbd4e1",
-        rx: 2,
-        title: (c: Cohort) => `${x(c)}: ${c.total} external PRs opened`,
-      }),
+      Plot.barY(cohorts.filter((c) => c.decided > 0), { x, y1: 0, y2: "decided", fill: outcomeColor.decided, title: countTitle }),
+      Plot.barY(cohorts.filter((c) => c.open > 0), { x, y1: "decided", y2: "total", fill: outcomeColor.open, title: countTitle }),
       Plot.ruleY([0], { stroke: ink.rule }),
       Plot.text(cohorts, {
         x,
         y: "total",
         text: (c: Cohort) => String(c.total),
+        title: countTitle,
         dy: -6,
         fill: ink.soft,
         fontSize: 10.5,
@@ -101,72 +101,37 @@ function chartPair(cohorts: Cohort[], width: number, maxCount: number) {
     ],
   });
 
-  const segments = cohorts.flatMap((c) => {
-    let bottom = 0;
-    return outcomes
-      .filter((o) => c[o] > 0)
-      .map((o) => {
-        const share = c[o] / c.total;
-        const low = bottom;
-        bottom += share;
-        return {
-          quarter: x(c),
-          outcome: o,
-          low,
-          high: bottom,
-          share,
-          title: `${x(c)} · ${outcomeLabel[o]}: ${fmtPct(share)} (${c[o]} of ${c.total})`,
-        };
-      });
-  });
-
-  const shareHeight = 152;
-  const plotInnerHeight = shareHeight - 44;
+  const rates = cohorts.flatMap((c) => c.mergeRate === null ? [] : [{
+    quarter: x(c), rate: c.mergeRate,
+    title: `${x(c)}: ${c.merged}/${c.decided} decided PRs merged (${fmtPct(c.mergeRate)})`,
+  }]);
   const quarterWidth = (width - shared.marginLeft - shared.marginRight) / cohorts.length;
-
-  const shares = Plot.plot({
+  const mergeRates = Plot.plot({
     ...shared,
-    height: shareHeight,
-    marginTop: 8,
+    height: 144,
+    marginTop: 18,
     marginBottom: 36,
-    ariaLabel: "Outcomes as percentages of all external PRs opened in each quarter",
+    ariaLabel: "Merge rate of decided external PRs by opening quarter",
     x: {
       ...shared.x,
       ticks: quarterWidth < 28 ? domain.filter((_, i) => i % 2 === 1) : domain,
       tickFormat: (q: string) => q.replace(" ", "\n"),
     },
     y: { domain: [0, 1], ticks: [0, 0.5, 1], tickSize: 0, label: null, tickFormat: fmtPct },
-    color: { domain: outcomes, range: outcomes.map((o) => outcomeColor[o]) },
     marks: [
       Plot.ruleY([0.5, 1], { stroke: ink.grid, strokeDasharray: "2,2" }),
       Plot.ruleY([0], { stroke: ink.rule }),
-      Plot.barY(segments, {
-        x: "quarter",
-        y1: "low",
-        y2: "high",
-        fill: "outcome",
-        rx: 1.5,
-        title: "title",
-      }),
-      Plot.text(
-        segments.filter((s) => quarterWidth >= 34 && s.share * plotInnerHeight >= 15),
-        {
-          x: "quarter",
-          y: (s) => (s.low + s.high) / 2,
-          text: (s) => fmtPct(s.share),
-          title: "title",
-          fill: "#ffffff",
-          fontSize: 10,
-          fontWeight: 600,
-        },
-      ),
+      Plot.dot(rates, { x: "quarter", y: "rate", fill: outcomeColor.merged, r: 4, title: "title" }),
+      quarterWidth >= 34 ? Plot.text(rates, {
+        x: "quarter", y: "rate", text: (d) => fmtPct(d.rate), dy: -10, fill: ink.soft, fontSize: 10,
+      }) : null,
     ],
   });
 
   return [
-    h("p", { class: "chart-micro-label" }, "PRs opened"),
+    h("p", { class: "chart-micro-label" }, "Decided vs still open"),
     volume,
-    h("p", { class: "chart-micro-label chart-micro-label-spaced" }, "Share of PRs opened"),
-    shares,
+    h("p", { class: "chart-micro-label chart-micro-label-spaced" }, "Merge rate of decided"),
+    mergeRates,
   ];
 }
