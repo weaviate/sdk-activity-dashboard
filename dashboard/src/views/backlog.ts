@@ -1,4 +1,4 @@
-/** Monthly open work and flow for issues and PRs, with one card per SDK. */
+/** Monthly open work and arrivals by author group, with one card per SDK and item kind. */
 import * as Plot from "@observablehq/plot";
 import { onResize, type Context } from "../context";
 import { h, legend, replace, section } from "../dom";
@@ -12,8 +12,8 @@ type Activity = ReturnType<typeof monthlyOpenWork>;
 
 export function backlog(ctx: Context): HTMLElement {
   const root = section(
-    "backlog", "02", "Repository activity", "Monthly open work, arrivals and closures",
-    "Lines show open items by author at each month end. Bars count openings and closures in that month. Each SDK has its own vertical scale; the current month runs through the snapshot date.",
+    "backlog", "02", "Repository activity", "Monthly open work and arrivals",
+    "Lines show how many items each group had open at month end. Bars count new items opened each month, with community above Weaviate staff on the same scale within each card. Grey bars count arrivals in the partial month through the snapshot date.",
   );
 
   for (const kind of ["issue", "pr"] as const) {
@@ -25,10 +25,10 @@ export function backlog(ctx: Context): HTMLElement {
           { label: groupLabel.community, color: colors.community, marker: "dashed" },
         ], "Open"),
         legend([
-          { label: "Opened", color: colors.opened },
-          { label: kind === "issue" ? "Closed" : "Closed or merged", color: colors.closed },
-          { label: "Partial month", color: monthlyPartialColor },
-        ], "Flow"),
+          { label: groupLabel.community, color: colors.community },
+          { label: groupLabel.staff, color: colors.staff },
+          { label: `${fmtMonth(ctx.asOf)} (partial)`, color: monthlyPartialColor },
+        ], "Opened"),
       ),
       h("div", { class: "sdk-card-grid" }, ...ctx.sdks.map((sdk) => {
         const activity = monthlyOpenWork(ctx.rowsBySdk.get(sdk.id) ?? [], kind, ctx.asOf);
@@ -42,7 +42,7 @@ export function backlog(ctx: Context): HTMLElement {
 function monthlyCard(sdk: string, kind: Kind, activity: Activity) {
   const colors = monthlyColor[kind];
   const latest = activity[activity.length - 1];
-  const closedLabel = kind === "issue" ? "closed" : "closed or merged";
+  const maxArrivals = Math.max(1, ...activity.flatMap((m) => [m.openedByGroup.community, m.openedByGroup.staff]));
   const chart = h("div", { class: "chart" });
   onResize(chart, (width) => {
     const shared = {
@@ -53,10 +53,6 @@ function monthlyCard(sdk: string, kind: Kind, activity: Activity) {
       month: m.month, group, count: m[group],
       title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}\n${groupLabel[group]}: ${m[group]} open`,
     })));
-    const bars = activity.flatMap((m) => [
-      { month: m.month, count: m.opened, color: m.partial ? monthlyPartialColor : colors.opened, title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}: ${m.opened} opened` },
-      { month: m.month, count: -m.closed, color: m.partial ? monthlyPartialColor : colors.closed, title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}: ${m.closed} ${closedLabel}` },
-    ]);
     replace(chart,
       h("p", { class: "chart-micro-label" }, "Open items by author group"),
       Plot.plot({
@@ -74,18 +70,30 @@ function monthlyCard(sdk: string, kind: Kind, activity: Activity) {
           Plot.dot(levels, { x: "month", y: "count", fill: "group", r: 2, title: "title" }),
         ],
       }),
-      h("p", { class: "chart-micro-label chart-micro-label-spaced" }, `↑ Opened / ↓ ${closedLabel}`),
-      Plot.plot({
-        ...shared, height: 114, marginBottom: 25,
-        ariaLabel: `${sdk}: monthly ${kind === "issue" ? "issue" : "PR"} openings and closures`,
-        x: { ...shared.x, ticks: [activity[0].month, activity[Math.floor(activity.length / 2)].month, latest.month],
-          tickFormat: (d: Date) => fmtMonth(d).replace(/ 20/, " ’") },
-        y: { grid: true, ticks: 4, tickFormat: (d: number) => String(Math.abs(d)), label: null },
-        color: { type: "identity" },
-        marks: [
-          Plot.barY(bars, { x: "month", y: "count", fill: "color", title: "title" }),
-          Plot.ruleY([0], { stroke: ink.soft }),
-        ],
+      ...(["community", "staff"] as const).flatMap((group) => {
+        const heading = group === "community" ? "Opened by community" : "Opened by Weaviate staff";
+        const showMonths = group === "staff";
+        const marginBottom = showMonths ? 36 : 4;
+        const describe = (m: Activity[number]) => `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}: ${m.openedByGroup[group]} opened by ${groupLabel[group]}`;
+        return [
+          h("p", { class: "chart-micro-label chart-micro-label-spaced" }, heading),
+          Plot.plot({
+            ...shared, height: 66 + marginBottom, marginBottom,
+            ariaLabel: `${sdk}: ${kindLabel[kind]} ${heading.toLowerCase()}`,
+            x: showMonths ? { ...shared.x, ticks: [activity[0].month, activity[Math.floor(activity.length / 2)].month, latest.month],
+              tickFormat: (d: Date) => fmtMonth(d).replace(/ 20/, " ’") + (latest.partial && +d === +latest.month ? "\n(partial)" : "") } : { ...shared.x, axis: null },
+            y: { domain: [0, maxArrivals], grid: true, ticks: [0, maxArrivals], label: null },
+            color: { type: "identity" },
+            marks: [
+              Plot.barY(activity, {
+                x: "month", y: (m: Activity[number]) => m.openedByGroup[group],
+                fill: (m: Activity[number]) => m.partial ? monthlyPartialColor : colors[group],
+                title: describe, ariaLabel: describe,
+              }),
+              Plot.ruleY([0], { stroke: ink.rule }),
+            ],
+          }),
+        ];
       }),
     );
   });

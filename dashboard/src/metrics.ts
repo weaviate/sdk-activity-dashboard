@@ -86,7 +86,12 @@ export function monthlyFlow(rows: Row[], asOf: Date, months = 24): MonthFlow[] {
   });
 }
 
-/** Monthly activity for one item kind, across all authors except bots and excluding current drafts.
+function countByAuthorGroup(rows: Row[]) {
+  const community = rows.filter((r) => r.group === "community").length;
+  return { staff: rows.length - community, community };
+}
+
+/** Monthly open work and arrivals by author group for one item kind, excluding bots and current drafts.
  * Completed months end just before the next UTC month; the partial month includes events at asOf.
  */
 export function monthlyOpenWork(rows: Row[], kind: Kind, asOf: Date, months = 24) {
@@ -98,10 +103,10 @@ export function monthlyOpenWork(rows: Row[], kind: Kind, asOf: Date, months = 24
     const open = items.filter((r) => partial
       ? r.createdAt <= asOf && (!r.closedAt || r.closedAt > asOf)
       : isOpenAt(r, next));
-    const community = open.filter((r) => r.group === "community").length;
+    const opened = items.filter((r) => inMonth(r.createdAt));
     return {
-      month, partial, staff: open.length - community, community,
-      opened: items.filter((r) => inMonth(r.createdAt)).length,
+      month, partial, ...countByAuthorGroup(open),
+      opened: opened.length, openedByGroup: countByAuthorGroup(opened),
       closed: items.filter((r) => inMonth(r.closedAt)).length,
     };
   });

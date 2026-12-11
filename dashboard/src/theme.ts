@@ -73,8 +73,8 @@ export const openKindColor = {
 
 /** Monthly charts use the overview's green for issues and purple for PRs. */
 export const monthlyColor = {
-  issue: { staff: "#145340", community: "#208c82", opened: openKindColor.issues, closed: "#417568" },
-  pr: { staff: "#493382", community: "#a05991", opened: openKindColor.prs, closed: "#825371" },
+  issue: { staff: "#145340", community: "#208c82" },
+  pr: { staff: "#493382", community: "#a05991" },
 } as const;
 export const monthlyPartialColor = "#788698";
 

@@ -22,7 +22,7 @@ export function method(ctx: Context): HTMLElement {
     ],
     [
       "Monthly open work",
-      "Each point counts issues or PRs still open at month end, or at the snapshot date for the partial month. Bars count items created and closed in that month; PR closures include merges. Currently open drafts are excluded throughout. Historical counts use creation and closure dates and may miss reopenings.",
+      "Each point counts issues or PRs still open at month end, or at the snapshot date for the partial month. The two bar charts count items by creation month and author group, even if the item has since closed or merged. Currently open drafts are excluded throughout. Historical counts use creation and closure dates and may miss reopenings.",
     ],
     [
       "State of the repos",
