@@ -18,7 +18,7 @@ export function backlog(ctx: Context): HTMLElement {
 
   for (const kind of ["issue", "pr"] as const) {
     const colors = monthlyColor[kind];
-    root.append(h("section", { class: "monthly-section", "aria-label": kindLabel[kind] },
+    root.append(h("section", { id: `monthly-${kind}`, class: "monthly-section", "aria-label": kindLabel[kind] },
       h("div", { class: "legend-strip" },
         legend([
           { label: groupLabel.staff, color: colors.staff, marker: "line" },

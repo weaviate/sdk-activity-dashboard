@@ -14,6 +14,12 @@ open dist/index.html
 
 `dist/index.html` is a single self-contained file that opens from disk. For design review, open the [chart palette proposal](../docs/chart-palette.html) to compare swatches and their recommended uses. The design decisions cover [card accents](../docs/adr/0001-no-decorative-card-accents.md) and [click cues and chart tooltips](../docs/adr/0002-do-not-imply-a-click-where-none-exists.md).
 
+## Team readout
+
+Open **Team readout** under the dashboard title for JP Hwang's December 11, 2026 notes and next actions. **Team note** beside a chart opens the relevant passage; **Show chart** returns to its evidence. Notes open on the right when there is room for five SDK cards beside them, and inline on smaller screens.
+
+The [signed readout](src/readouts/2026-12-11.ts) records its publication date, the data cutoff, and the figures the author reviewed. The charts refresh weekly; the notes do not. To add the next readout, create a dated file in the same directory, point [the view](src/views/teamReadout.ts) to it, and use existing chart IDs for chart-specific passages.
+
 ## Publish to GitHub Pages
 
 In **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**. The [Pages workflow](../.github/workflows/pages.yml) runs on `main`:

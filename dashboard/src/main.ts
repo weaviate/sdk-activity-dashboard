@@ -13,6 +13,7 @@ import { contributions, POLICY_MONTHS } from "./views/contributions";
 import { method } from "./views/method";
 import { overview } from "./views/overview";
 import { queue } from "./views/queue";
+import { mountTeamReadout } from "./views/teamReadout";
 
 declare const __DASHBOARD_VERSION__: string;
 
@@ -45,6 +46,7 @@ function main(): void {
   );
 
   renderColophon(ctx);
+  mountTeamReadout();
   initScrollSpy();
 }
 
