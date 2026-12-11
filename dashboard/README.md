@@ -12,7 +12,7 @@ npm run build      # writes dist/index.html
 open dist/index.html
 ```
 
-`dist/index.html` is a single self-contained file that opens from disk. For design review, open the [chart palette proposal](../docs/chart-palette.html) to compare swatches and their recommended uses.
+`dist/index.html` is a single self-contained file that opens from disk. For design review, open the [chart palette proposal](../docs/chart-palette.html) to compare swatches and their recommended uses. The design decisions cover [card accents](../docs/adr/0001-no-decorative-card-accents.md) and [click cues and chart tooltips](../docs/adr/0002-do-not-imply-a-click-where-none-exists.md).
 
 ## Publish to GitHub Pages
 
@@ -47,7 +47,7 @@ npm run build
 ## Sections
 
 1. **State of the repos:** open issues and PRs (including team PRs), opened and closed/merged counts for the last 13 and 4 complete weeks on separate scales shared across SDKs, and a weekly bar chart stacking the issues and PRs still open at each week end.
-2. **Monthly open work:** separate rows for issues and PRs show 24 months per SDK. Lines compare open items from Weaviate staff and the community. Bars count openings and closures (including merges). The current month ends at the snapshot date. Maintainer-authored PRs count; currently open drafts do not.
+2. **Monthly open work:** the cards show 24 months per SDK, with green charts for issues, purple charts for PRs, and a legend above each set. Solid lines count open items from Weaviate staff; dashed lines count open items from the community. Bars count openings and closures (including merges). The current month ends at the snapshot date. Maintainer-authored PRs count; currently open drafts do not.
 3. **Contribution policy:** external PR outcomes (merged, closed, still open) beside the merge rate of decided PRs with a 95% interval. Five side-by-side cards group external PRs by opening quarter on common scales. The cards wrap on smaller screens. The upper bars split arrivals into decided and still-open PRs. The lower points show merged / decided for the same opening quarter. A quarter with no decisions has no point; a quarter with decisions but no merges has a point at 0%.
 4. **Queue & turnaround:**
    - *All open issues and non-draft PRs by SDK:* current queue by reply status.

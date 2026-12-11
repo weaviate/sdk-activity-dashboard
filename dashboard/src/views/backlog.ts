@@ -3,29 +3,33 @@ import * as Plot from "@observablehq/plot";
 import { onResize, type Context } from "../context";
 import { h, legend, replace, section } from "../dom";
 import { monthlyOpenWork } from "../metrics";
-import { flowColor, fmtMonth, groupColor, groupLabel, ink, plotStyle } from "../theme";
+import { fmtMonth, groupLabel, ink, monthlyColor, monthlyPartialColor, plotStyle } from "../theme";
 import type { Kind } from "../types";
 
 const groups = ["staff", "community"] as const;
+const kindLabel = { issue: "Issues", pr: "PRs" } as const;
 type Activity = ReturnType<typeof monthlyOpenWork>;
 
 export function backlog(ctx: Context): HTMLElement {
   const root = section(
     "backlog", "02", "Repository activity", "Monthly open work, arrivals and closures",
     "Lines show open items by author at each month end. Bars count openings and closures in that month. Each SDK has its own vertical scale; the current month runs through the snapshot date.",
-    h("div", { class: "legend-strip" },
-      legend(groups.map((g) => ({ label: groupLabel[g], color: groupColor[g], marker: "line" })), "Open"),
-      legend([
-        { label: "Opened", color: flowColor.opened },
-        { label: "Closed", color: flowColor.closed },
-        { label: "Partial month", color: flowColor.partial },
-      ], "Flow"),
-    ),
   );
 
   for (const kind of ["issue", "pr"] as const) {
-    const title = kind === "issue" ? "Issues" : "Pull requests";
-    root.append(h("section", { class: "monthly-section" }, h("h3", {}, title),
+    const colors = monthlyColor[kind];
+    root.append(h("section", { class: "monthly-section", "aria-label": kindLabel[kind] },
+      h("div", { class: "legend-strip" },
+        legend([
+          { label: groupLabel.staff, color: colors.staff, marker: "line" },
+          { label: groupLabel.community, color: colors.community, marker: "dashed" },
+        ], "Open"),
+        legend([
+          { label: "Opened", color: colors.opened },
+          { label: kind === "issue" ? "Closed" : "Closed or merged", color: colors.closed },
+          { label: "Partial month", color: monthlyPartialColor },
+        ], "Flow"),
+      ),
       h("div", { class: "sdk-card-grid" }, ...ctx.sdks.map((sdk) => {
         const activity = monthlyOpenWork(ctx.rowsBySdk.get(sdk.id) ?? [], kind, ctx.asOf);
         return monthlyCard(sdk.label, kind, activity);
@@ -36,6 +40,7 @@ export function backlog(ctx: Context): HTMLElement {
 }
 
 function monthlyCard(sdk: string, kind: Kind, activity: Activity) {
+  const colors = monthlyColor[kind];
   const latest = activity[activity.length - 1];
   const closedLabel = kind === "issue" ? "closed" : "closed or merged";
   const chart = h("div", { class: "chart" });
@@ -49,20 +54,23 @@ function monthlyCard(sdk: string, kind: Kind, activity: Activity) {
       title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}\n${groupLabel[group]}: ${m[group]} open`,
     })));
     const bars = activity.flatMap((m) => [
-      { month: m.month, count: m.opened, color: m.partial ? flowColor.partial : flowColor.opened, title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}: ${m.opened} opened` },
-      { month: m.month, count: -m.closed, color: m.partial ? flowColor.partial : flowColor.closed, title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}: ${m.closed} ${closedLabel}` },
+      { month: m.month, count: m.opened, color: m.partial ? monthlyPartialColor : colors.opened, title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}: ${m.opened} opened` },
+      { month: m.month, count: -m.closed, color: m.partial ? monthlyPartialColor : colors.closed, title: `${fmtMonth(m.month)}${m.partial ? " (partial)" : ""}: ${m.closed} ${closedLabel}` },
     ]);
     replace(chart,
-      h("p", { class: "chart-micro-label" }, "Community or internal"),
+      h("p", { class: "chart-micro-label" }, "Open items by author group"),
       Plot.plot({
         ...shared, height: 120, marginBottom: 6,
         ariaLabel: `${sdk}: open ${kind === "issue" ? "issues" : "PRs"} by author`,
         x: { ...shared.x, axis: null },
         y: { domain: [0, Math.max(1, ...levels.map((d) => d.count))], grid: true, ticks: 3, label: null },
-        color: { domain: groups, range: groups.map((g) => groupColor[g]) },
+        color: { domain: groups, range: groups.map((g) => colors[g]) },
         marks: [
           Plot.ruleY([0], { stroke: ink.rule }),
-          Plot.lineY(levels, { x: "month", y: "count", stroke: "group", strokeWidth: 2 }),
+          ...groups.map((group) => Plot.lineY(activity, {
+            x: "month", y: group, stroke: colors[group], strokeWidth: 2,
+            strokeDasharray: group === "community" ? "4 3" : undefined,
+          })),
           Plot.dot(levels, { x: "month", y: "count", fill: "group", r: 2, title: "title" }),
         ],
       }),
@@ -82,7 +90,7 @@ function monthlyCard(sdk: string, kind: Kind, activity: Activity) {
     );
   });
   return h("figure", { class: "panel monthly-card" },
-    h("figcaption", { class: "panel-head pr-card-head" }, h("h4", {}, sdk),
+    h("figcaption", { class: "panel-head pr-card-head" }, h("h3", {}, `${kindLabel[kind]} - ${sdk}`),
       h("span", { class: "mono-badge" }, `${latest.staff + latest.community} open`)),
     chart,
   );

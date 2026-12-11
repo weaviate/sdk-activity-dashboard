@@ -19,8 +19,6 @@ import {
   ink,
   plotStyle,
   replyRateBands,
-  sdkFallbackPalette,
-  sdkPalette,
   statusColor,
   statusLabel,
 } from "../theme";
@@ -43,12 +41,11 @@ export function queue(ctx: Context): HTMLElement {
     "Who replied last on open items, how long issues have waited, and how often new arrivals get a maintainer response within 7 days.",
   );
 
-  const repos = ctx.sdks.map((sdk, i) => {
+  const repos = ctx.sdks.map((sdk) => {
     const rows = ctx.rowsBySdk.get(sdk.id) ?? [];
     return {
       id: sdk.id,
       label: sdk.label,
-      color: sdkPalette[sdk.id] ?? sdkFallbackPalette[i % sdkFallbackPalette.length],
       trend: firstReplyTrend(rows, ctx.asOf),
       mix: composition(rows, ctx.asOf),
       cohorts: responseCohorts(rows, ctx.asOf),
@@ -93,7 +90,7 @@ export function queue(ctx: Context): HTMLElement {
     h(
       "div",
       { class: "reply-weeks-strip" },
-      ...repos.map(({ label, color, trend }) => waitingCard(label, color, trend, maxWaiting)),
+      ...repos.map(({ label, trend }) => waitingCard(label, trend, maxWaiting)),
     ),
   );
 
@@ -114,7 +111,7 @@ export function queue(ctx: Context): HTMLElement {
   return root;
 }
 
-function waitingCard(label: string, color: string, trend: Trend, scale: number) {
+function waitingCard(label: string, trend: Trend, scale: number) {
   const { weeks } = trend;
   const before = weeks[weeks.length - 5];
   const last = weeks[weeks.length - 1];
@@ -172,7 +169,7 @@ function waitingCard(label: string, color: string, trend: Trend, scale: number) 
     h(
       "div",
       { class: "reply-week-head" },
-      h("h4", { class: "sdk-title-dot" }, h("span", { class: "sdk-dot", style: `--c:${color}`, "aria-hidden": "true" }), label),
+      h("h4", {}, label),
       h(
         "span",
         { class: `delta-pill ${deltaClass}`, title: "4-week change in waiting issues" },

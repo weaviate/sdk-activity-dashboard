@@ -15,12 +15,6 @@ export const ink = {
   rule: "#d8d7ce",
 } as const;
 
-/** Author groups used in the monthly open-work charts. */
-export const groupColor = {
-  staff: "#6858ba",
-  community: "#ad7812",
-} as const;
-
 export const groupLabel = {
   staff: "Weaviate staff",
   community: "Community",
@@ -32,7 +26,6 @@ export const flowColor = {
   closed: "#a8511c",
   opened4wk: "#6792bd",
   closed4wk: "#cb804c",
-  partial: "#cfd5df",
 } as const;
 
 /** External PR outcomes. */
@@ -73,21 +66,17 @@ export const statusLabel = {
   teamWip: "Maintainer-authored",
 } as const;
 
-/** Consistent categorical palette for the 5 SDK series on multi-line charts. */
-export const sdkPalette: Record<string, string> = {
-  python: "#2563a8",
-  typescript: "#d47026",
-  go: "#1d8a56",
-  java: "#765cd6",
-  csharp: "#64748b",
-};
-
-export const sdkFallbackPalette = ["#2563a8", "#d47026", "#1d8a56", "#765cd6", "#64748b"];
-
 export const openKindColor = {
   issues: "#1f8e5b",
   prs: "#6b5ce7",
 } as const;
+
+/** Monthly charts use the overview's green for issues and purple for PRs. */
+export const monthlyColor = {
+  issue: { staff: "#145340", community: "#208c82", opened: openKindColor.issues, closed: "#417568" },
+  pr: { staff: "#493382", community: "#a05991", opened: openKindColor.prs, closed: "#825371" },
+} as const;
+export const monthlyPartialColor = "#788698";
 
 export const plotStyle = {
   background: "transparent",

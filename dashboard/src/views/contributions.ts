@@ -2,7 +2,7 @@
 import type { Context } from "../context";
 import { h, legend, section } from "../dom";
 import { prOutcomeSummary, type PrOutcomeSummary } from "../metrics";
-import { fmtPct, outcomeColor, outcomeLabel, sdkFallbackPalette, sdkPalette } from "../theme";
+import { fmtPct, outcomeColor, outcomeLabel } from "../theme";
 import { prHistory } from "./prHistory";
 
 export const POLICY_MONTHS = 12;
@@ -18,9 +18,8 @@ export function contributions(ctx: Context): HTMLElement {
     "External PRs are those opened by someone outside the maintainer roster, including other Weaviate staff. Outcomes show what merged, not why.",
   );
 
-  const rows = ctx.sdks.map((sdk, i) => ({
+  const rows = ctx.sdks.map((sdk) => ({
     label: sdk.label,
-    color: sdkPalette[sdk.id] ?? sdkFallbackPalette[i % sdkFallbackPalette.length],
     summary: prOutcomeSummary(ctx.rowsBySdk.get(sdk.id) ?? [], ctx.asOf, POLICY_MONTHS),
   }));
 
@@ -49,7 +48,7 @@ export function contributions(ctx: Context): HTMLElement {
   return root;
 }
 
-function outcomeTable(rows: { label: string; color: string; summary: PrOutcomeSummary }[]): HTMLElement {
+function outcomeTable(rows: { label: string; summary: PrOutcomeSummary }[]): HTMLElement {
   const maxTotal = Math.max(1, ...rows.map(({ summary }) => summary.total));
 
   return h(
@@ -63,15 +62,15 @@ function outcomeTable(rows: { label: string; color: string; summary: PrOutcomeSu
       h("span", {}, "Merge rate of decided (95% CI)"),
       h("span", { class: "ta-right" }, "Rate & interval"),
     ),
-    ...rows.map(({ label, color, summary: s }) =>
+    ...rows.map(({ label, summary: s }) =>
       h(
         "div",
         { class: "outcome-row" },
         h(
           "div",
           { class: "outcome-sdk" },
-          h("b", { class: "sdk-title-dot" }, h("span", { class: "sdk-dot", style: `--c:${color}`, "aria-hidden": "true" }), label),
-          h("span", { class: "mono-sub outcome-n" }, `n=${s.total}`),
+          h("b", {}, label),
+          h("span", { class: "mono-sub" }, `n=${s.total}`),
         ),
         h(
           "div",

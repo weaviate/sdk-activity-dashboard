@@ -34,7 +34,7 @@ export function replace(container: Element, ...children: Child[]): void {
 export interface LegendEntry {
   label: string;
   color: string;
-  marker?: "dot" | "hollow" | "bar" | "line";
+  marker?: "dot" | "hollow" | "bar" | "line" | "dashed";
 }
 
 export function legend(entries: LegendEntry[], prefix?: string): HTMLElement {

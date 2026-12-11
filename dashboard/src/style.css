@@ -484,6 +484,13 @@ main {
   height: 3px;
   border-radius: 99px;
 }
+.swatch.dashed {
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--c);
+  border-radius: 0;
+  background: none;
+}
 .swatch.hollow {
   border-radius: 50%;
   width: 9px;
@@ -792,10 +799,6 @@ main {
   color: #ffffff;
   font: 700 11.5px/1 var(--sans);
   font-variant-numeric: tabular-nums;
-  transition: filter 0.15s ease;
-}
-.hbar span:hover {
-  filter: brightness(0.94);
 }
 .hbar-total {
   font: 700 13.5px/1 var(--sans);
@@ -809,7 +812,6 @@ main {
   padding: 12px 14px;
   background: var(--surface-tint);
   border: 1px solid var(--border-subtle);
-  border-left: 3px solid var(--border-strong);
   border-radius: var(--radius-sm);
 }
 .callout-footnote p {
@@ -930,27 +932,6 @@ table.reply-rates {
   color: var(--ink);
   text-align: left;
   white-space: nowrap;
-}
-.sdk-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--c);
-  margin-right: 10px;
-  vertical-align: 0;
-}
-
-.sdk-title-dot {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.sdk-title-dot .sdk-dot {
-  margin-right: 0;
-}
-.outcome-n {
-  padding-left: 16px;
 }
 
 .rate-empty {
@@ -1175,8 +1156,12 @@ table.reply-rates {
 .monthly-section + .monthly-section {
   margin-top: 24px;
 }
-.monthly-section > h3 {
+.monthly-section .legend-strip {
   margin-bottom: 12px;
+}
+.monthly-card .panel-head {
+  flex-wrap: wrap;
+  gap: 4px 8px;
 }
 
 /* ------------------------------------------------------------------ 05 method & colophon */

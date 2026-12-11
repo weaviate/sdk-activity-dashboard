@@ -4,7 +4,7 @@ import * as Plot from "@observablehq/plot";
 import { onResize, type Context } from "../context";
 import { h, legend, replace } from "../dom";
 import { quarterlyPrOutcomes } from "../metrics";
-import { fmtDate, fmtPct, fmtQuarter, ink, outcomeColor, outcomeLabel, plotStyle, sdkFallbackPalette, sdkPalette } from "../theme";
+import { fmtDate, fmtPct, fmtQuarter, ink, outcomeColor, outcomeLabel, plotStyle } from "../theme";
 
 type Cohort = ReturnType<typeof quarterlyPrOutcomes>[number];
 
@@ -17,10 +17,9 @@ export function prHistory(ctx: Context): HTMLElement {
 
   const cards = h("div", { class: "sdk-card-grid" });
 
-  for (const [i, { sdk, cohorts }] of repos.entries()) {
+  for (const { sdk, cohorts } of repos) {
     const chart = h("div", { class: "chart" });
     const total8q = d3.sum(cohorts, (c) => c.total);
-    const color = sdkPalette[sdk.id] ?? sdkFallbackPalette[i % sdkFallbackPalette.length];
 
     const card = h(
       "figure",
@@ -28,7 +27,7 @@ export function prHistory(ctx: Context): HTMLElement {
       h(
         "figcaption",
         { class: "panel-head pr-card-head" },
-        h("h4", { class: "sdk-title-dot" }, h("span", { class: "sdk-dot", style: `--c:${color}`, "aria-hidden": "true" }), sdk.label),
+        h("h4", {}, sdk.label),
         h("span", { class: "mono-badge" }, `${total8q} PRs · 8 qtrs`),
       ),
       chart,
