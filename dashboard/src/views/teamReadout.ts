@@ -18,23 +18,25 @@ export function mountTeamReadout(snapshotAsOf: string): void {
     chartsUpdated ? h("span", { class: "team-note-stale" }, " · charts have updated since") : null,
   );
 
-  const pinned = notes.map((note, i) => {
+  notes.forEach((note, i) => {
     const el = teamNote(note, i, signature.cloneNode(true) as HTMLElement);
     if (note.chart) document.getElementById(note.chart)!.append(el);
     else document.getElementById("queue")!.after(h("div", { class: "team-note-closing" }, el));
-    return el;
   });
 
-  const first = pinned[0];
-  first.id = "team-notes";
-  document.querySelector(".masthead-copy")!.append(h("a", { class: "team-note-link", href: `#${first.id}` },
+  document.querySelector(".masthead-copy")!.append(h("a", { class: "team-note-link", href: `#${noteId(0)}` },
     h("span", { class: "team-note-swatch", "aria-hidden": "true" }),
     `${notes.length} team notes on this page · ${fmtDate(new Date(published))}`,
   ));
 }
 
+const noteId = (index: number) => index === 0 ? "team-notes" : `team-note-${index + 1}`;
+
 function teamNote(note: Note, index: number, signature: HTMLElement): HTMLElement {
+  const count = teamReadout.notes.length;
   return h("aside", {
+    id: noteId(index),
+    tabindex: -1,
     class: `team-note ${index % 2 ? "tilt-right" : "tilt-left"}`,
     "aria-label": note.chart ? `Team note on the charts above: ${note.title}` : `Team note: ${note.title}`,
   },
@@ -48,7 +50,13 @@ function teamNote(note: Note, index: number, signature: HTMLElement): HTMLElemen
         ? h("p", { class: "team-note-figure" }, h("strong", {}, note.figure), h("span", {}, note.figureLabel))
         : null,
     ),
-    h("div", { class: "team-note-body" }, ...note.paragraphs.map((p) => h("p", {}, p)), signature),
+    h("div", { class: "team-note-body" }, ...note.paragraphs.map((p) => h("p", {}, p)), signature,
+      h("nav", { class: "team-note-nav", "aria-label": `Navigation for note ${index + 1} of ${count}` },
+        index > 0 && h("a", { href: `#${noteId(index - 1)}` }, "← Previous note"),
+        h("span", {}, `${index + 1} of ${count}`),
+        index + 1 < count && h("a", { href: `#${noteId(index + 1)}` }, "Next note →"),
+      ),
+    ),
   );
 }
 

@@ -16,7 +16,7 @@ open dist/index.html
 
 ## Team readout
 
-JP Hwang's December 11, 2026 notes appear as signed yellow notes directly below the charts they discuss; the label on each note's tape names the section above it. The closing note, with next actions, follows the queue section. The link under the dashboard title jumps to the first note.
+JP Hwang's December 11, 2026 notes appear as signed yellow notes directly below the charts they discuss; the label on each note's tape names the section above it. The closing note, with next actions, follows the queue section. The link under the dashboard title jumps to the first note. Links beneath each signature take you to the previous or next note in the readout.
 
 The [signed readout](src/readouts/2026-12-11.ts) records its publication date, the data cutoff, and the figures the author reviewed. The charts refresh weekly; the notes do not. Each note leads with a one-line `claim` and an optional key `figure`, followed by its supporting paragraphs. To add the next readout, create a dated file in the same directory, point [the view](src/views/teamReadout.ts) to it, and use existing chart IDs for chart-specific notes. A note without a chart becomes the closing note.
 

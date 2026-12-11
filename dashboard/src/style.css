@@ -397,6 +397,19 @@ h4 {
 }
 .team-note-stale { color: var(--amber); }
 
+.team-note-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--note-muted);
+}
+.team-note-nav span { grid-column: 2; }
+.team-note-nav a { justify-self: start; text-decoration: underline; text-underline-offset: 2px; }
+.team-note-nav span + a { justify-self: end; }
+
 .team-note-closing { padding-top: 32px; }
 
 .team-note-link {
