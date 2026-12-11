@@ -14,6 +14,8 @@ import { method } from "./views/method";
 import { overview } from "./views/overview";
 import { queue } from "./views/queue";
 
+declare const __DASHBOARD_VERSION__: string;
+
 function main(): void {
   setFavicon();
   const app = document.getElementById("app")!;
@@ -119,7 +121,9 @@ function renderColophon(ctx: Context): void {
       "div",
       { class: "colophon-inner" },
       h("p", {}, `Weaviate Client SDK Team · ${ctx.sdks.length} repositories monitored · ${fmtInt(bots)} bot items excluded`),
-      h("p", { class: "colophon-date" }, `Snapshot UTC · ${fmtDate(ctx.asOf)}`),
+      h("p", { class: "colophon-date" }, `${__DASHBOARD_VERSION__} · Data as of `,
+        h("time", { datetime: ctx.snapshot.asOf }, d3.utcFormat("%Y-%m-%d %H:%M UTC")(ctx.asOf)),
+      ),
     ),
   );
 }

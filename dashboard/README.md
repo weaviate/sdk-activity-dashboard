@@ -26,6 +26,14 @@ Each run fetches all five SDKs with the built-in `GITHUB_TOKEN`, builds a fresh 
 
 GitHub disables scheduled workflows in public repositories after 60 days without repository activity. If the dashboard stops refreshing, check the workflow in **Actions** and re-enable it if needed.
 
+## Identify a dashboard build
+
+The footer pairs the checked-out Git revision with the snapshot's `asOf` time, for example `v0.1.0 · Data as of 2026-12-11 00:17 UTC`. `asOf` is the earliest fetch time across the five SDKs, not the time the page was built. A weekly refresh changes the timestamp without requiring a new tag.
+
+Vite embeds `git describe --tags --match 'v[0-9]*' --always` at build time. On a tagged commit it shows the tag. Between tags, `v0.1.0-3-gabc1234` means three commits since `v0.1.0`, at commit `abc1234`. With no reachable version tag it shows the short commit hash; without Git metadata it shows `unversioned`. Pages checks out the full history so the same command works locally and in CI.
+
+Tag milestone commits with an annotated `vX.Y.Z` tag. Push the tag with `main` so the deploy can see it; a tag-only push does not trigger deployment.
+
 ## Refresh the data
 
 The pipeline is SDK Pulse's, with one added field (`participation[].firstTimePrs`). It needs [uv](https://docs.astral.sh/uv/) and a GitHub token.
