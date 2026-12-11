@@ -301,58 +301,120 @@ h4 {
   margin-top: 2px;
 }
 
-/* ------------------------------------------------------------------ team readout */
+/* ------------------------------------------------------------------ team notes */
 
-.note-control {
-  padding: 6px 11px;
-  border: 1px solid var(--border-strong);
-  border-radius: 6px;
-  background: var(--surface);
+:root {
+  --note-paper: #fff8d9;
+  --note-edge: #f0dc8a;
+  --note-ink: #3d3413;
+  --note-strong: #231d05;
+  --note-muted: #6b5d2a;
+}
+
+/* A signed note stuck below the charts it discusses; the tape names them and points up at them. */
+.team-note {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(200px, 0.8fr) minmax(0, 1.4fr);
+  gap: 8px 28px;
+  width: min(70%, 980px);
+  margin: 40px auto 8px;
+  padding: 26px 26px 16px;
+  background: var(--note-paper);
+  border: 1px solid var(--note-edge);
+  border-radius: 2px 2px 2px 16px;
+  box-shadow: 0 1px 1px rgba(61, 52, 19, 0.06), 0 12px 26px -14px rgba(61, 52, 19, 0.4);
+  color: var(--note-ink);
+}
+.team-note.tilt-left { transform: rotate(-0.7deg); }
+.team-note.tilt-right { transform: rotate(0.6deg); }
+
+.team-note-tape {
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1.5deg);
+  max-width: 80%;
+  padding: 5px 14px;
+  overflow: hidden;
+  background: rgba(225, 224, 214, 0.82);
+  box-shadow: 0 1px 2px rgba(19, 12, 73, 0.08);
+  font: 600 11px/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
+}
+.team-note-arrow {
+  margin-right: 8px;
+  font: 700 15px/1 var(--sans);
+  vertical-align: -1px;
   color: var(--ink);
-  font: 600 12px/1.4 var(--sans);
-  cursor: pointer;
 }
-.note-control:hover { background: var(--surface-tint); }
-#open-readout { margin-top: 14px; }
-.chart-note { margin-bottom: 12px; }
 
-#team-readout {
-  padding: 16px;
-  margin: 12px 0 20px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-  font-size: 14px;
+.team-note-claim {
+  margin: 0;
+  font: 700 17px/1.35 var(--display);
+  letter-spacing: -0.01em;
+  color: var(--note-strong);
 }
-#team-readout header {
+.team-note-figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 10px 0 0;
+}
+.team-note-figure strong {
+  font: 700 22px/1.1 var(--display);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--note-strong);
+}
+.team-note-figure span { font-size: 12px; color: var(--note-muted); }
+
+.team-note-body { font-size: 13.5px; line-height: 1.55; }
+.team-note-body p { margin: 0 0 8px; max-width: 70ch; }
+.team-note-sign {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--note-muted);
 }
-#team-readout h2 { font-size: 19px; }
-#team-readout h3 { font-size: 15px; }
-#team-readout section { padding: 14px 0; border-top: 1px solid var(--border-subtle); }
-#team-readout p { margin: 8px 0; max-width: 65ch; }
-#team-readout .readout-byline { margin: 8px 0 14px; color: var(--muted); font-size: 12px; }
-#team-readout a { text-decoration: underline; text-underline-offset: 3px; }
+.team-note-initials {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  font: 700 9.5px/1 var(--display);
+}
+.team-note-stale { color: var(--amber); }
 
-.readout-docked {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 304px;
-  gap: 12px;
-  max-width: calc(var(--max-w) + 332px);
-  margin: 0 auto;
-  padding-right: 16px;
-  align-items: start;
+.team-note-closing { padding-top: 32px; }
+
+.team-note-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--note-paper);
+  border: 1px solid var(--note-edge);
+  font: 600 12.5px/1 var(--sans);
+  color: var(--note-ink);
 }
-.readout-docked #app { margin: 0; padding-inline: 16px; min-width: 0; }
-.readout-docked #team-readout {
-  position: sticky;
-  top: 72px;
-  max-height: calc(100dvh - 88px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+.team-note-swatch { width: 10px; height: 10px; border-radius: 2px; background: #e8c547; }
+
+@media (max-width: 900px) {
+  .team-note { grid-template-columns: 1fr; width: 100%; }
 }
 
 /* ------------------------------------------------------------------ main layout & sections */

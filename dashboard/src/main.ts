@@ -46,7 +46,7 @@ function main(): void {
   );
 
   renderColophon(ctx);
-  mountTeamReadout();
+  mountTeamReadout(snapshot.asOf);
   initScrollSpy();
 }
 

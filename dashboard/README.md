@@ -16,9 +16,9 @@ open dist/index.html
 
 ## Team readout
 
-Open **Team readout** under the dashboard title for JP Hwang's December 11, 2026 notes and next actions. **Team note** beside a chart opens the relevant passage; **Show chart** returns to its evidence. Notes open on the right when there is room for five SDK cards beside them, and inline on smaller screens.
+JP Hwang's December 11, 2026 notes appear as signed yellow notes directly below the charts they discuss; the label on each note's tape names the section above it. The closing note, with next actions, follows the queue section. The link under the dashboard title jumps to the first note.
 
-The [signed readout](src/readouts/2026-12-11.ts) records its publication date, the data cutoff, and the figures the author reviewed. The charts refresh weekly; the notes do not. To add the next readout, create a dated file in the same directory, point [the view](src/views/teamReadout.ts) to it, and use existing chart IDs for chart-specific passages.
+The [signed readout](src/readouts/2026-12-11.ts) records its publication date, the data cutoff, and the figures the author reviewed. The charts refresh weekly; the notes do not. Each note leads with a one-line `claim` and an optional key `figure`, followed by its supporting paragraphs. To add the next readout, create a dated file in the same directory, point [the view](src/views/teamReadout.ts) to it, and use existing chart IDs for chart-specific notes. A note without a chart becomes the closing note.
 
 ## Publish to GitHub Pages
 
