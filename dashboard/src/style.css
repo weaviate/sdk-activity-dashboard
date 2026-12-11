@@ -353,6 +353,19 @@ h4 {
   color: var(--ink);
 }
 
+.team-note-badge {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 3px 8px;
+  border: 1px solid rgba(61, 52, 19, 0.35);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.45);
+  font: 700 10px/1.2 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--note-strong);
+}
+
 .team-note-claim {
   margin: 0;
   font: 700 17px/1.35 var(--display);
@@ -404,7 +417,6 @@ h4 {
   color: #fff;
   font: 700 9.5px/1 var(--display);
 }
-.team-note-stale { color: var(--amber); }
 
 .team-note-nav {
   display: grid;

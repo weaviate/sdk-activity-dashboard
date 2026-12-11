@@ -8,14 +8,11 @@ type Note = (typeof teamReadout.notes)[number];
  * Pin each readout note below the chart it discusses, and the closing note after the queue section.
  * Call after main has rendered the chart IDs named in the readout.
  */
-export function mountTeamReadout(snapshotAsOf: string): void {
-  const { author, published, dataThrough, notes } = teamReadout;
-  // The charts refresh weekly and the notes do not, so flag notes written about older data.
-  const chartsUpdated = snapshotAsOf.slice(0, 10) > dataThrough;
+export function mountTeamReadout(): void {
+  const { author, published, notes } = teamReadout;
   const signature = h("p", { class: "team-note-sign" },
     h("span", { class: "team-note-initials", "aria-hidden": "true" }, initials(author)),
     `${author} · ${fmtDate(new Date(published))}`,
-    chartsUpdated ? h("span", { class: "team-note-stale" }, " · charts have updated since") : null,
   );
 
   notes.forEach((note, i) => {
@@ -45,6 +42,7 @@ function teamNote(note: Note, index: number, signature: HTMLElement): HTMLElemen
       note.title,
     ),
     h("div", { class: "team-note-lead" },
+      h("span", { class: "team-note-badge" }, "Team note"),
       h("p", { class: "team-note-claim" }, note.claim),
       "figure" in note
         ? h("p", { class: "team-note-figure" }, h("strong", {}, note.figure), h("span", {}, note.figureLabel))
