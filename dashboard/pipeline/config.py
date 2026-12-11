@@ -2,11 +2,11 @@
 
 from pathlib import Path
 
-VARIANT_DIR = Path(__file__).resolve().parent.parent
-REPO_ROOT = VARIANT_DIR.parent.parent
+DASHBOARD_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = DASHBOARD_DIR.parent
 
-RAW_DIR = VARIANT_DIR / "data" / "raw"
-SNAPSHOT_PATH = VARIANT_DIR / "data" / "snapshot.json"
+RAW_DIR = DASHBOARD_DIR / "data" / "raw"
+SNAPSHOT_PATH = DASHBOARD_DIR / "data" / "snapshot.json"
 STAFF_PATH = REPO_ROOT / "data" / "staff.json"
 
 SDKS = [

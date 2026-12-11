@@ -16,7 +16,15 @@ open dist/index.html
 
 ## Publish to GitHub Pages
 
-In **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**. When a push to `main` changes `dashboard/` or the [Pages workflow](../.github/workflows/pages.yml), the workflow builds from the committed snapshot and publishes `dashboard/dist/` as the site root. There is no need to commit `dist/index.html` or copy it to `docs/`.
+In **Settings → Pages → Build and deployment → Source**, select **GitHub Actions**. The [Pages workflow](../.github/workflows/pages.yml) runs on `main`:
+
+- Every Monday at 06:17 UTC.
+- On pushes that change `dashboard/`, `data/staff.json`, or the workflow itself.
+- On demand from **Actions → Publish dashboard to GitHub Pages → Run workflow**.
+
+Each run fetches all five SDKs with the built-in `GITHUB_TOKEN`, builds a fresh snapshot, and publishes `dashboard/dist/` as the site root. If the fetch, validation, tests, or build fail, the previous site stays live. The workflow does not commit the snapshot or upload raw data. The checked-in snapshot is for offline builds.
+
+GitHub disables scheduled workflows in public repositories after 60 days without repository activity. If the dashboard stops refreshing, check the workflow in **Actions** and re-enable it if needed.
 
 ## Refresh the data
 
@@ -24,7 +32,7 @@ The pipeline is SDK Pulse's, with one added field (`participation[].firstTimePrs
 
 ```bash
 uv run pipeline/fetch.py   # GitHub GraphQL -> data/raw/*.json (git-ignored; contains logins)
-uv run pipeline/build.py   # raw + ../../data/staff.json -> data/snapshot.json (login-free)
+uv run pipeline/build.py   # all five raw files + ../data/staff.json -> data/snapshot.json (login-free)
 npm run build
 ```
 
@@ -42,6 +50,6 @@ npm run build
 ## Tests
 
 ```bash
-uv run pytest      # attribution, waiting status, first-time PR counts, login-free snapshot
+uv run python -m pytest   # attribution, waiting status, first-time PR counts, snapshot validation
 npm test           # trend calls, response cohorts, intervals, posture thresholds
 ```

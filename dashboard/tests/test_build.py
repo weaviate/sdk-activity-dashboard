@@ -1,10 +1,15 @@
 """Behaviour of the snapshot builder that dashboard conclusions depend on."""
 
 import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 
 from build import assert_publishable, build_snapshot
+from config import SDKS
 
 STAFF = {"teammate"}
 
@@ -123,3 +128,28 @@ def test_snapshot_contains_no_logins():
     assert "@someone" not in text
     with pytest.raises(ValueError):
         assert_publishable({"items": [{"login": "x"}]})
+
+
+def test_cli_builds_from_checkout_and_preserves_snapshot_if_an_sdk_is_missing(tmp_path):
+    checkout = tmp_path / "checkout"
+    dashboard = checkout / "dashboard"
+    shutil.copytree(Path(__file__).resolve().parents[1] / "pipeline", dashboard / "pipeline")
+    (checkout / "data").mkdir()
+    (checkout / "data/staff.json").write_text('["teammate"]')
+    raw_dir = dashboard / "data/raw"
+    raw_dir.mkdir(parents=True)
+    for sdk in SDKS:
+        raw = {"repo": sdk["repo"], "fetchedAt": "2026-12-10T00:00:00Z", "issues": [], "pulls": []}
+        (raw_dir / f"{sdk['id']}.json").write_text(json.dumps(raw))
+
+    command = [sys.executable, "pipeline/build.py"]
+    subprocess.run(command, cwd=dashboard, check=True)
+    snapshot = dashboard / "data/snapshot.json"
+    complete = snapshot.read_bytes()
+    assert {sdk["id"] for sdk in json.loads(complete)["sdks"]} == {sdk["id"] for sdk in SDKS}
+
+    (raw_dir / "go.json").unlink()
+    failed = subprocess.run(command, cwd=dashboard, capture_output=True, text=True, check=False)
+    assert failed.returncode != 0
+    assert "weaviate/weaviate-go-client" in failed.stderr
+    assert snapshot.read_bytes() == complete

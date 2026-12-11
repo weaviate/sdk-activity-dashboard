@@ -310,7 +310,7 @@ def main() -> None:
     raw_by_sdk = load_raw()
     missing = [s["repo"] for s in SDKS if s["id"] not in raw_by_sdk]
     if missing:
-        print(f"warning: no raw data for {', '.join(missing)}; run fetch.py first")
+        raise SystemExit(f"no raw data for {', '.join(missing)}; run fetch.py first")
     snapshot = build_snapshot(raw_by_sdk, load_staff())
     assert_publishable(snapshot)
     SNAPSHOT_PATH.parent.mkdir(parents=True, exist_ok=True)
