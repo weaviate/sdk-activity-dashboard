@@ -72,7 +72,7 @@ export const teamReadout = {
             },
             {
               label: "Enforcement",
-              text: "Close non-matching PRs with a saved reply pointing to issue creation (manual first, automate later). For PRs linked to an unlabelled issue, comment and assess if it is the author's first PR during the trial; otherwise close.",
+              text: "Close non-matching PRs with a saved reply pointing to issue creation (manual first, automate later).",
             },
           ],
         },
@@ -85,7 +85,7 @@ export const teamReadout = {
             },
             {
               label: "Boundaries & setup",
-              text: "List maintainer-owned core subsystems (baseline: batching, gRPC, OIDC, connection lifecycle; each SDK owner confirms additions), required bug-report fields, and exact test/lint commands.",
+              text: "List required bug-report fields, and exact test/lint commands.",
             },
           ],
         },
